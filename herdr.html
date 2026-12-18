@@ -1,0 +1,2335 @@
+<!doctype html>
+<!--
+  Alma Herdr 篇 —— 单文件、自包含、可离线打开。
+  · 用途：讲清楚 Herdr 那一侧（工作区 / 会话 / 看板 / 军团），每个功能都带一句「什么时候用」，
+    第 06 节是能直接抄的场景剧本。是《Alma 使用指南》的第四页，与基础篇 / 进阶篇 / 查阅篇同一套设计系统。
+  · 改文案只改 <body> 里的静态 HTML；改配色只改 <style> 顶部 :root 与 html[data-theme="dark"] 两块。
+  · 改搜索命中：每个带 data-keywords 的元素都会被过滤（空格分隔，写用户会说的词，别只抄命令名）。
+  · 命令与设置名以 `alma herdr --help` / `alma board --help` / `alma legion help` 的输出为准，不要自创。
+  · 无外链声明：本文件不请求任何网络资源 —— 没有 <script src>、没有 <link rel="stylesheet">、
+    没有 @import、没有 url(http...)、没有图片文件。字体走系统字体栈，图标全是内联 SVG，
+    favicon 是 base64 内联 SVG（避免出现 http 字面量）。断网 / 禁 JS 都能看全。
+-->
+<html lang="zh-CN" data-theme="light" class="no-transition">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Alma Herdr 篇</title>
+<meta name="description" content="Alma Herdr 篇：工作区、会话、看板、军团 —— Herdr 是编程 agent 的车间，这页讲怎么指挥。">
+<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHJlY3Qgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiByeD0iNiIgZmlsbD0iI0M2NDUyQSIvPjxwYXRoIGQ9Ik05LjUgMjRMMTYgOC41IDIyLjUgMjRNMTIuMiAxOS4yaDcuNiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjRkZGREY4IiBzdHJva2Utd2lkdGg9IjIuNiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PC9zdmc+">
+<script>
+/* 防闪烁：首屏绘制前定好主题，并标记“本页有 JS”（无 JS 时 .reveal 不会把内容藏起来）。 */
+(function () {
+  var d = document.documentElement;
+  d.classList.add('js');
+  var t = null;
+  try { t = localStorage.getItem('alma-guide-theme'); } catch (e) {}
+  if (t !== 'light' && t !== 'dark') {
+    var m = false;
+    try { m = window.matchMedia('(prefers-color-scheme: dark)').matches; } catch (e) {}
+    t = m ? 'dark' : 'light';
+  }
+  d.setAttribute('data-theme', t);
+})();
+</script>
+<style>
+/* ============================================================
+   1. tokens —— 浅色（默认）
+   ============================================================ */
+:root {
+  --paper: #F7F4ED;
+  --surface: #FFFDF8;
+  --ink: #16150F;
+  --ink-soft: #3B382E;
+  --muted: #6E6759;
+  --line: #E2DCCF;
+  --line-strong: #C9C1AE;
+  --accent: #C6452A;
+  --accent-ink: #9A3320;
+  --accent-wash: #F6E4DC;
+  --ok: #2F6B52;
+  --ring: rgba(198, 69, 42, .28);
+  --bar-bg: rgba(247, 244, 237, .88);
+
+  --font-sans: -apple-system, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI",
+               "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", "JetBrains Mono", Menlo,
+               Consolas, "Noto Sans Mono CJK SC", monospace;
+
+  --t-d: clamp(2.125rem, 5.2vw, 3.125rem);
+  --t-h2: clamp(1.5rem, 2.6vw, 2rem);
+  --t-h3: 1.1875rem;
+  --t-lead: clamp(1.0625rem, 1.3vw, 1.125rem);
+  --t-b: 1.0625rem;
+  --t-s: 0.9375rem;
+  --t-c: 0.8125rem;
+  --t-m: 0.75rem;
+  --text-max: 40em;
+
+  --s1: 4px;  --s2: 8px;  --s3: 12px; --s4: 16px; --s5: 24px;
+  --s6: 32px; --s7: 48px; --s8: 64px; --s9: 96px;
+
+  --r1: 4px; --r2: 8px; --r3: 12px; --r4: 18px; --r-full: 999px;
+
+  --dur-1: 140ms; --dur-2: 240ms; --dur-3: 420ms;
+  --ease: cubic-bezier(.22, .68, .24, 1);
+  --sh-1: 0 10px 24px -18px rgba(22, 21, 15, .55);
+  --sh-bar: 0 1px 0 var(--line);
+
+  --shell-max: 1180px;
+  --bar-h: 56px;
+
+  color-scheme: light;
+}
+
+/* ============================================================
+   1b. tokens —— 深色（暖调近黑，不是纯黑也不是蓝黑）
+   ============================================================ */
+html[data-theme="dark"] {
+  --paper: #14140F;
+  --surface: #1C1C16;
+  --ink: #EDEAE0;
+  --ink-soft: #CFCABB;
+  --muted: #A19B87;
+  --line: #2E2E25;
+  --line-strong: #43433A;
+  --accent: #E4694A;
+  --accent-ink: #F0836A;
+  --accent-wash: #2B1C16;
+  --ok: #74B392;
+  --ring: rgba(228, 105, 74, .30);
+  --bar-bg: rgba(20, 20, 15, .88);
+
+  color-scheme: dark;
+}
+
+/* ============================================================
+   2. reset
+   ============================================================ */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; }
+img, svg { max-width: 100%; }
+button, input { font: inherit; color: inherit; }
+h1, h2, h3, h4, p, ul, ol, figure { margin: 0; padding: 0; }
+[hidden] { display: none !important; }
+
+/* ============================================================
+   3. base
+   ============================================================ */
+html {
+  scroll-behavior: smooth;
+  background: var(--paper);
+}
+html.no-transition *, html.no-transition *::before, html.no-transition *::after {
+  transition: none !important;
+  animation: none !important;
+}
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: var(--t-b);
+  line-height: 1.85;
+  transition: background-color 160ms var(--ease), color 160ms var(--ease);
+  -webkit-font-smoothing: antialiased;
+}
+h1 {
+  font-size: var(--t-d);
+  line-height: 1.18;
+  font-weight: 700;
+  text-wrap: pretty;
+}
+h2 {
+  font-size: var(--t-h2);
+  line-height: 1.3;
+  font-weight: 600;
+  text-wrap: pretty;
+}
+h3 { font-size: var(--t-h3); line-height: 1.45; font-weight: 600; }
+h4 { font-size: var(--t-b); line-height: 1.5; font-weight: 600; }
+p { max-width: var(--text-max); text-wrap: pretty; }
+a { color: var(--accent-ink); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+a:hover { color: var(--accent-ink); }
+code, .mono { font-family: var(--font-mono); font-size: calc(var(--t-b) - 1px); line-height: 1.7; }
+code { color: var(--ink); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.skip {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 200;
+}
+.skip:focus {
+  left: var(--s4);
+  top: var(--s2);
+  background: var(--surface);
+  padding: var(--s2) var(--s3);
+  border: 1px solid var(--accent);
+  border-radius: var(--r2);
+}
+
+.kicker {
+  font-family: var(--font-mono);
+  font-size: var(--t-m);
+  line-height: 1.5;
+  font-weight: 500;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--accent-ink);
+  margin-bottom: var(--s3);
+}
+.lead {
+  font-size: var(--t-lead);
+  line-height: 1.85;
+  color: var(--ink-soft);
+  margin-top: var(--s4);
+}
+.sec-h { font-size: var(--t-h2); }
+.sub-h {
+  margin-top: var(--s7);
+  padding-top: var(--s4);
+  border-top: 1px solid var(--line);
+}
+.sub-lead {
+  font-size: var(--t-s);
+  line-height: 1.8;
+  color: var(--muted);
+  margin-top: var(--s2);
+}
+
+/* ============================================================
+   4. layout
+   ============================================================ */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  height: var(--bar-h);
+  max-width: var(--shell-max);
+  margin-inline: auto;
+  padding-inline: clamp(16px, 4vw, 40px);
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+}
+.topbar::before {
+  content: "";
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--bar-h);
+  background: var(--bar-bg);
+  -webkit-backdrop-filter: blur(10px) saturate(1.1);
+  backdrop-filter: blur(10px) saturate(1.1);
+  border-bottom: 1px solid transparent;
+  z-index: -1;
+  pointer-events: none;
+  transition: border-color var(--dur-1) var(--ease), background-color var(--dur-1) var(--ease);
+}
+.topbar.is-scrolled::before { border-bottom-color: var(--line); }
+
+.brand {
+  flex: 0 0 auto;
+  margin-right: auto;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  min-height: 44px;
+  padding: 8px 0;
+  font-size: var(--t-b);
+  font-weight: 600;
+  color: var(--ink);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.brand:hover { color: var(--ink); }
+.brand-mark { color: var(--accent-ink); font-weight: 700; }
+
+/* 顶栏上的小跳转链接（← 基础篇 / 进阶篇 → / 查阅篇 →） */
+.navlink {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--s2);
+  border-radius: var(--r2);
+  font-size: var(--t-c);
+  line-height: 1.6;
+  color: var(--accent-ink);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color var(--dur-1) var(--ease), color var(--dur-1) var(--ease);
+}
+.navlink:hover { background: var(--accent-wash); text-decoration: underline; }
+
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--r2);
+  background: none;
+  color: var(--ink-soft);
+  cursor: pointer;
+  transition: background-color var(--dur-1) var(--ease), border-color var(--dur-1) var(--ease);
+}
+.icon-btn:hover { border-color: var(--line-strong); background: var(--surface); }
+.icon { display: block; flex: 0 0 auto; }
+
+.theme-btn { position: relative; }
+.theme-btn .icon { position: absolute; transition: opacity var(--dur-1) var(--ease); }
+html[data-theme="light"] .theme-btn .icon-sun { opacity: 0; }
+html[data-theme="light"] .theme-btn .icon-moon { opacity: 1; }
+html[data-theme="dark"] .theme-btn .icon-sun { opacity: 1; }
+html[data-theme="dark"] .theme-btn .icon-moon { opacity: 0; }
+
+.shell {
+  max-width: var(--shell-max);
+  margin-inline: auto;
+  padding-inline: clamp(16px, 4vw, 40px);
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  column-gap: var(--s6);
+  align-items: start;
+}
+.doc { min-width: 0; padding-bottom: var(--s8); }
+
+.sec {
+  padding-block: clamp(56px, 8vw, 104px);
+  max-width: 780px;
+  scroll-margin-top: 84px;
+}
+
+/* 目录（桌面） */
+.toc { display: none; }
+@media (min-width: 1080px) {
+  .toc {
+    display: block;
+    position: sticky;
+    top: 80px;
+    align-self: start;
+  }
+}
+.toc ol { list-style: none; display: flex; flex-direction: column; gap: 2px; }
+.toc a {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  height: 32px;
+  padding-left: 10px;
+  border-left: 2px solid transparent;
+  border-radius: 0 var(--r1) var(--r1) 0;
+  font-size: var(--t-c);
+  line-height: 1.6;
+  color: var(--muted);
+  text-decoration: none;
+  transition: color var(--dur-1) var(--ease), background-color var(--dur-1) var(--ease), border-color var(--dur-1) var(--ease);
+}
+.toc a:hover { color: var(--ink); }
+.toc a.is-active {
+  color: var(--ink);
+  border-left-color: var(--accent);
+  background: var(--accent-wash);
+}
+.toc-num {
+  font-family: var(--font-mono);
+  font-size: var(--t-m);
+  letter-spacing: .06em;
+  color: var(--muted);
+}
+.toc a.is-active .toc-num { color: var(--accent-ink); }
+.toc li.is-off { display: none; }
+
+/* 章节 chips（平板 / 手机） */
+.chips-nav { display: none; }
+@media (max-width: 1079px) {
+  .chips-nav {
+    display: flex;
+    align-items: center;
+    gap: var(--s2);
+    position: sticky;
+    top: var(--bar-h);
+    z-index: 40;
+    margin-inline: calc(-1 * clamp(0px, 4vw, 40px));
+    padding: 6px clamp(16px, 4vw, 40px);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    background: var(--paper);
+    border-bottom: 1px solid var(--line);
+  }
+  .chips-nav::-webkit-scrollbar { display: none; }
+  .sec { scroll-margin-top: 120px; }
+}
+.sec-chip {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 var(--s3);
+  border: 1px solid var(--line);
+  border-radius: var(--r2);
+  font-size: var(--t-c);
+  color: var(--muted);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color var(--dur-1) var(--ease), border-color var(--dur-1) var(--ease), background-color var(--dur-1) var(--ease);
+}
+.sec-chip.is-off { display: none; }
+.sec-chip .toc-num { color: var(--muted); }
+.sec-chip.is-active {
+  color: var(--ink);
+  border-color: var(--accent);
+  background: var(--accent-wash);
+}
+.sec-chip.is-active .toc-num { color: var(--accent-ink); }
+
+/* ============================================================
+   5. components
+   ============================================================ */
+
+/* ---- 搜索 ---- */
+.search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  flex: 0 1 240px;
+  height: 40px;
+  padding: 0 var(--s2) 0 var(--s3);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r2);
+  color: var(--muted);
+  transition: flex-basis 160ms var(--ease), border-color var(--dur-1) var(--ease), background-color 160ms var(--ease);
+}
+.search:focus-within { flex-basis: 340px; border-color: var(--accent); }
+.search input[type="search"] {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: var(--t-s);
+  color: var(--ink);
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+  border-radius: var(--r1);
+  text-overflow: ellipsis;
+}
+.search input[type="search"]:focus-visible { outline-color: var(--accent); }
+.search input::-webkit-search-cancel-button,
+.search input::-webkit-search-decoration { -webkit-appearance: none; appearance: none; }
+.search input::placeholder { color: var(--muted); opacity: 1; }
+.search-kbd {
+  flex: 0 0 auto;
+  font-family: var(--font-mono);
+  font-size: var(--t-m);
+  line-height: 1.5;
+  padding: 2px 6px;
+  border: 1px solid var(--accent);
+  border-radius: var(--r1);
+  color: var(--accent-ink);
+  background: none;
+  white-space: nowrap;
+}
+.search .icon-btn { width: 32px; height: 32px; border: 0; }
+.search-tip,
+.search-count {
+  position: absolute;
+  top: calc(100% + 4px);
+  font-size: var(--t-c);
+  line-height: 1.6;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.search-tip { left: 2px; opacity: 0; visibility: hidden; transition: opacity var(--dur-1) var(--ease); pointer-events: none; }
+.search:focus-within .search-tip { opacity: 1; visibility: visible; }
+.search-count { right: 2px; color: var(--accent-ink); }
+
+.q-toggle { display: none; }
+@media (max-width: 900px) {
+  .search { display: none; }
+  .q-toggle { display: inline-flex; }
+  .topbar.is-search-open .search {
+    display: flex;
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: var(--bar-h);
+    flex-basis: auto;
+    padding: 0 clamp(16px, 4vw, 40px);
+    border: 0;
+    border-radius: 0;
+    background: var(--paper);
+    z-index: 2;
+  }
+  .topbar.is-search-open .search { gap: var(--s3); }
+  .topbar.is-search-open .brand,
+  .topbar.is-search-open .navlink,
+  .topbar.is-search-open .q-toggle,
+  .topbar.is-search-open .theme-btn { visibility: hidden; }
+}
+
+/* ---- 卡片 ---- */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r2);
+  padding: 20px;
+  transition: transform var(--dur-1) var(--ease),
+              border-color var(--dur-1) var(--ease),
+              box-shadow var(--dur-1) var(--ease),
+              background-color 160ms var(--ease);
+}
+.card:hover {
+  transform: translateY(-2px);
+  border-color: var(--line-strong);
+  box-shadow: var(--sh-1);
+}
+
+/* ---- 按钮 ---- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 var(--s5);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r2);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--t-s);
+  text-decoration: none;
+  transition: transform var(--dur-1) var(--ease), border-color var(--dur-1) var(--ease), background-color var(--dur-1) var(--ease);
+}
+.btn:hover { transform: translateY(-2px); border-color: var(--accent); color: var(--ink); }
+.btn-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  font-weight: 600;
+}
+.btn-primary:hover { background: var(--accent-ink); border-color: var(--accent-ink); color: #fff; }
+
+/* ---- 可复制 ---- */
+.copy { cursor: copy; }
+.copyline {
+  display: inline-block;
+  max-width: 100%;
+  padding: 5px 2px 6px;
+  border: 0;
+  border-bottom: 1px dashed var(--line-strong);
+  border-radius: 0;
+  background: none;
+  font-family: var(--font-mono);
+  font-size: calc(var(--t-b) - 1px);
+  line-height: 1.7;
+  text-align: left;
+  color: var(--ink);
+  overflow-wrap: break-word;
+  transition: border-color var(--dur-1) var(--ease), background-color var(--dur-1) var(--ease), color var(--dur-1) var(--ease);
+}
+.copyline:hover { border-bottom-style: solid; border-bottom-color: var(--accent); }
+.copyline.is-copied,
+.copy.is-copied {
+  border-bottom-color: var(--ok);
+  background: var(--accent-wash);
+  color: var(--ok);
+}
+
+/* ---- 代码块 ---- */
+.codeblock {
+  position: relative;
+  margin: var(--s5) 0;
+  padding: 52px var(--s5) var(--s5);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r3);
+  transition: background-color 160ms var(--ease);
+}
+.codeblock pre { margin: 0; overflow-x: auto; }
+.codeblock code {
+  display: block;
+  font-size: calc(var(--t-b) - 1px);
+  line-height: 1.7;
+  white-space: pre;
+  color: var(--ink);
+}
+.codeblock-copy {
+  position: absolute;
+  top: var(--s2);
+  right: var(--s2);
+  min-height: 40px;
+  padding: 0 var(--s3);
+  border: 1px solid var(--line);
+  border-radius: var(--r1);
+  background: var(--paper);
+  font-family: var(--font-mono);
+  font-size: var(--t-m);
+  color: var(--muted);
+  transition: border-color var(--dur-1) var(--ease), background-color var(--dur-1) var(--ease), color var(--dur-1) var(--ease);
+}
+.codeblock-copy:hover { border-color: var(--accent); color: var(--accent-ink); }
+.codeblock-copy.is-copied { border-color: var(--ok); color: var(--ok); background: var(--accent-wash); }
+
+/* ---- callout ---- */
+.note {
+  border-left: 2px solid var(--accent);
+  padding-left: var(--s4);
+  margin: var(--s5) 0;
+  color: var(--ink-soft);
+}
+.note strong { color: var(--ink); }
+
+/* ---- 什么时候用 ---- */
+.when {
+  font-size: var(--t-s);
+  line-height: 1.75;
+  color: var(--muted);
+  max-width: none;
+}
+.when-k {
+  font-family: var(--font-mono);
+  font-size: var(--t-m);
+  letter-spacing: .06em;
+  color: var(--accent-ink);
+  margin-right: 6px;
+}
+
+/* ---- 等宽小标签 ---- */
+.mono-tag {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: var(--t-m);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--accent-ink);
+}
+
+/* ---- 状态小片 ---- */
+.states {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  list-style: none;
+  margin-top: var(--s3);
+}
+.states li {
+  font-size: var(--t-c);
+  line-height: 1.6;
+  padding: 4px var(--s2);
+  border: 1px solid var(--line);
+  border-radius: var(--r1);
+  color: var(--ink-soft);
+}
+.states code { font-size: var(--t-c); color: var(--ink); }
+
+/* ---- chips（空状态里的建议词） ---- */
+.chips { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.chip {
+  min-height: 44px;
+  padding: 0 var(--s4);
+  border: 1px solid var(--line);
+  border-radius: var(--r2);
+  background: none;
+  font-size: var(--t-s);
+  color: var(--ink-soft);
+  cursor: pointer;
+  transition: background-color var(--dur-1) var(--ease), border-color var(--dur-1) var(--ease), color var(--dur-1) var(--ease);
+}
+.chip:hover { border-color: var(--line-strong); }
+.chip.is-on { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+/* ---- 空状态 ---- */
+.empty {
+  margin: var(--s6) 0;
+  padding: var(--s5);
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--r2);
+  color: var(--ink-soft);
+}
+.empty .chips { margin-top: var(--s3); }
+
+/* ---- 概念卡 / 地图卡 ---- */
+.concept-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+  margin-top: var(--s6);
+}
+.mapgrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 16px;
+  margin-top: var(--s6);
+}
+/* 四张卡时排成 2×2，别留一个孤零零的第三列 */
+.mapgrid.two-up { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+.concept-card { position: relative; }
+.concept-art { color: var(--line-strong); margin-bottom: var(--s3); }
+.concept-card h3,
+.mapgrid .card h3 { margin: var(--s1) 0 var(--s2); }
+.concept-card p,
+.mapgrid .card p { font-size: var(--t-s); line-height: 1.7; color: var(--ink-soft); max-width: none; }
+.concept-card p.when,
+.mapgrid .card p.when { color: var(--muted); margin-top: var(--s2); }
+.concept-eg { margin-top: var(--s2); }
+
+/* ---- 页签表 / 选择表 ---- */
+.tablewrap { margin-top: var(--s7); overflow-x: auto; }
+.tabtable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--t-s);
+  line-height: 1.7;
+}
+.tabtable th, .tabtable td {
+  text-align: left;
+  vertical-align: top;
+  padding: var(--s3) var(--s4) var(--s3) 0;
+  border-bottom: 1px solid var(--line);
+}
+.tabtable thead th {
+  font-size: var(--t-c);
+  font-weight: 500;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.tabtable tbody th { font-weight: 600; white-space: nowrap; }
+.tabtable td { color: var(--ink-soft); }
+.tabtable tr.is-key th,
+.tabtable tr.is-key td { color: var(--accent-ink); }
+.tabtable tr.is-key th { box-shadow: inset 2px 0 0 var(--accent-ink); padding-left: var(--s2); }
+.tabtable td .copyline { margin-top: var(--s1); }
+
+/* ---- 看板四列 ---- */
+.colgrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 16px;
+  margin-top: var(--s6);
+}
+.col-card { display: flex; flex-direction: column; }
+.col-card h3 { margin-bottom: var(--s2); }
+.col-card .when { margin-top: auto; padding-top: var(--s3); }
+
+/* ---- 场景剧本 ---- */
+.scenarios {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: var(--s6);
+}
+.scenario h3 { margin: var(--s1) 0 var(--s2); }
+.scenario .when { margin-bottom: var(--s3); }
+.scenario-steps {
+  list-style: none;
+  counter-reset: step;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+  margin-top: var(--s3);
+}
+.scenario-steps > li {
+  counter-increment: step;
+  position: relative;
+  padding-left: 32px;
+}
+.scenario-steps > li::before {
+  content: counter(step, decimal-leading-zero);
+  position: absolute;
+  left: 0;
+  top: 3px;
+  font-family: var(--font-mono);
+  font-size: var(--t-c);
+  color: var(--accent-ink);
+}
+.scenario-steps p {
+  font-size: var(--t-s);
+  line-height: 1.8;
+  color: var(--ink-soft);
+  max-width: none;
+}
+.scenario-steps .copyline { margin-top: var(--s2); }
+.scenario-outro {
+  margin-top: var(--s3);
+  font-size: var(--t-s);
+  line-height: 1.8;
+  color: var(--muted);
+  max-width: none;
+}
+
+/* ---- 命令行表 ---- */
+.clitable { display: flex; flex-direction: column; margin-top: var(--s3); }
+.cli-row {
+  display: grid;
+  grid-template-columns: minmax(0, 320px) 1fr;
+  gap: var(--s4);
+  align-items: baseline;
+  padding: var(--s3) 0;
+  border-bottom: 1px solid var(--line);
+}
+.cli-row:last-child { border-bottom: 0; }
+.cli-desc { font-size: var(--t-s); color: var(--ink-soft); max-width: none; }
+.cli-row .copyline { justify-self: start; }
+
+/* ---- 折叠分组（命令行分组） ---- */
+.group {
+  border-top: 1px solid var(--line);
+  margin-top: var(--s6);
+  padding-top: var(--s3);
+}
+.group > summary {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  min-height: 44px;
+  list-style: none;
+  cursor: pointer;
+}
+.group > summary::-webkit-details-marker { display: none; }
+.group > summary::marker { content: ""; }
+.group > summary:hover .grp-h { color: var(--accent-ink); }
+.grp-h { font-size: var(--t-b); line-height: 1.5; font-weight: 600; }
+.group-chevron { color: var(--muted); transition: transform var(--dur-1) var(--ease); }
+.group[open] > summary .group-chevron { transform: rotate(90deg); }
+
+/* ---- 坑 ---- */
+.caveat-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s5);
+  margin-top: var(--s6);
+}
+.caveat {
+  border-left: 2px solid var(--accent);
+  padding-left: var(--s4);
+}
+.caveat h3 { font-size: var(--t-b); margin-bottom: var(--s1); }
+.caveat p { font-size: var(--t-s); line-height: 1.7; color: var(--ink-soft); max-width: none; }
+.caveat .copyline { margin-top: var(--s2); }
+
+/* ---- hero ---- */
+.hero .kicker { margin-bottom: var(--s4); }
+.hero-cta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s3);
+  margin-top: var(--s5);
+  max-width: none;
+}
+
+/* ---- toast ---- */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: var(--s5);
+  z-index: 100;
+  max-width: calc(100vw - 32px);
+  padding: var(--s3) var(--s4);
+  border-radius: var(--r2);
+  background: var(--ink);
+  color: var(--paper);
+  font-size: var(--t-s);
+  line-height: 1.6;
+  box-shadow: var(--sh-1);
+  opacity: 0;
+  transform: translate(-50%, 6px);
+  pointer-events: none;
+  transition: opacity var(--dur-2) var(--ease), transform 180ms var(--ease);
+}
+.toast.is-on { opacity: 1; transform: translate(-50%, 0); }
+
+/* ---- kbd ---- */
+kbd {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: var(--t-m);
+  line-height: 1.5;
+  padding: 2px 6px;
+  border: 1px solid var(--accent);
+  border-radius: var(--r1);
+  color: var(--accent-ink);
+  background: none;
+  white-space: nowrap;
+}
+
+/* ---- 页脚 ---- */
+.foot {
+  margin-top: var(--s7);
+  padding-top: var(--s6);
+  border-top: 1px solid var(--line);
+  max-width: 780px;
+}
+.foot-line { font-size: var(--t-b); color: var(--ink); }
+.foot-keys {
+  margin-top: var(--s4);
+  font-family: var(--font-mono);
+  font-size: var(--t-c);
+  line-height: 2;
+  color: var(--muted);
+}
+.foot-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2) var(--s5);
+  margin-top: var(--s4);
+}
+.foot-top { display: inline-flex; align-items: center; min-height: 44px; font-size: var(--t-s); }
+.foot-note { font-size: var(--t-m); color: var(--muted); margin-top: var(--s2); }
+
+/* ============================================================
+   6. motion
+   ============================================================ */
+@keyframes cardIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes revealIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+/* 只有 JS 在跑的时候才藏内容 —— 禁 JS 时页面依然完整可读 */
+.js .reveal { opacity: 0; }
+.js .reveal.in {
+  opacity: 1;
+  animation: revealIn var(--dur-2) var(--ease) backwards;
+  animation-delay: var(--i, 0ms);
+}
+/* 兜底：动画万一没跑起来（渲染环境抽风），别让内容永远隐形。JS 在 .in 之后 600ms 加这个类。 */
+.js .reveal.in.is-done { animation: none; }
+.concept-grid > *:nth-child(1),
+.mapgrid > *:nth-child(1),
+.colgrid > *:nth-child(1),
+.scenarios > *:nth-child(1),
+.caveat-list > *:nth-child(1) { --i: 0ms; }
+.concept-grid > *:nth-child(2),
+.mapgrid > *:nth-child(2),
+.colgrid > *:nth-child(2),
+.scenarios > *:nth-child(2),
+.caveat-list > *:nth-child(2) { --i: 40ms; }
+.concept-grid > *:nth-child(3),
+.mapgrid > *:nth-child(3),
+.colgrid > *:nth-child(3),
+.scenarios > *:nth-child(3),
+.caveat-list > *:nth-child(3) { --i: 80ms; }
+.concept-grid > *:nth-child(4),
+.mapgrid > *:nth-child(4),
+.colgrid > *:nth-child(4),
+.scenarios > *:nth-child(4),
+.caveat-list > *:nth-child(4) { --i: 120ms; }
+.mapgrid > *:nth-child(5),
+.scenarios > *:nth-child(5),
+.caveat-list > *:nth-child(5) { --i: 160ms; }
+.mapgrid > *:nth-child(n+6),
+.scenarios > *:nth-child(n+6),
+.caveat-list > *:nth-child(n+6) { --i: 200ms; }
+[data-keywords].is-hit { animation: cardIn 180ms var(--ease); }
+
+/* ============================================================
+   7. media / print
+   ============================================================ */
+@media (max-width: 900px) {
+  .shell { grid-template-columns: minmax(0, 1fr); column-gap: 0; }
+}
+@media (max-width: 760px) {
+  .colgrid { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
+}
+@media (max-width: 640px) {
+  :root { --t-b: 1rem; }
+  .card { padding: 16px; }
+  .concept-grid, .mapgrid, .colgrid, .scenarios { grid-template-columns: minmax(0, 1fr); }
+  .mapgrid, .colgrid { grid-template-columns: minmax(0, 1fr); }
+
+  /* 表格改堆叠 */
+  .tablewrap { overflow-x: visible; }
+  .tabtable, .tabtable tbody, .tabtable tr, .tabtable th, .tabtable td { display: block; width: auto; }
+  .tabtable thead { display: none; }
+  .tabtable tr {
+    padding: var(--s3) 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .tabtable th, .tabtable td { padding: 2px 0; border-bottom: 0; white-space: normal; }
+  .tabtable tbody th { font-size: var(--t-b); }
+  .tabtable tr.is-key th { box-shadow: none; padding-left: var(--s2); border-left: 2px solid var(--accent-ink); }
+  .tabtable tr.is-key td { padding-left: var(--s2); border-left: 2px solid var(--accent-ink); }
+
+  /* 命令行表：命令一行 + 解释一行 */
+  .cli-row { grid-template-columns: minmax(0, 1fr); gap: var(--s1); }
+
+  .scenario-steps > li { padding-left: 28px; }
+  .navlink { padding: 0 4px; }
+  .brand { font-size: var(--t-s); }
+}
+
+@media (max-width: 620px) {
+  /* 窄屏顶栏只留站名 + 两个图标按钮：跳页入口收到页脚，免得把顶栏挤爆 */
+  .navlink { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+  .js .reveal { opacity: 1 !important; }
+}
+
+@media print {
+  .topbar, .toc, .chips-nav, .search, .icon-btn, .codeblock-copy, .toast, .skip { display: none !important; }
+  .card, .col-card, .scenario, .cli-row, .caveat, tr, .codeblock { break-inside: avoid; }
+  .js .reveal { opacity: 1 !important; animation: none !important; }
+  body { background: #fff; color: #000; }
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#what">跳到正文</a>
+
+<header class="topbar" id="topbar">
+  <a class="brand" href="#what"><span class="brand-mark">Alma</span> Herdr 篇</a>
+  <a class="navlink" href="index.html">← 基础篇</a>
+  <a class="navlink" href="advanced.html">进阶篇 →</a>
+  <a class="navlink" href="reference.html">查阅篇 →</a>
+
+  <div class="search" role="search">
+    <svg class="icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>
+    <input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="搜 Herdr，比如「看板」「军团」「权限」" aria-label="按关键词过滤卡片和命令" aria-controls="doc-main">
+    <kbd class="search-kbd">⌘K</kbd>
+    <button id="q-clear" class="icon-btn" type="button" hidden aria-label="清空搜索">
+      <svg class="icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+    <p id="q-count" class="search-count" role="status" aria-live="polite"></p>
+    <p id="q-tip" class="search-tip">只筛带关键词的卡片和命令行。别的往下翻。</p>
+  </div>
+
+  <button id="q-toggle" class="icon-btn q-toggle" type="button" aria-label="打开搜索">
+    <svg class="icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>
+  </button>
+
+  <button id="theme-btn" class="icon-btn theme-btn" type="button" aria-pressed="false" aria-label="深色模式：关">
+    <svg class="icon icon-sun" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"/></svg>
+    <svg class="icon icon-moon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.6A8.6 8.6 0 1 1 9.4 3.5a7 7 0 0 0 11.1 11.1z"/></svg>
+  </button>
+</header>
+
+<div class="shell">
+  <nav class="toc" aria-label="目录">
+    <ol>
+      <li><a href="#what"><span class="toc-num">01</span>是什么</a></li>
+      <li><a href="#map"><span class="toc-num">02</span>界面地图</a></li>
+      <li><a href="#dispatch"><span class="toc-num">03</span>派活</a></li>
+      <li><a href="#board"><span class="toc-num">04</span>看板</a></li>
+      <li><a href="#legion"><span class="toc-num">05</span>军团</a></li>
+      <li><a href="#scenarios"><span class="toc-num">06</span>使用场景</a></li>
+      <li><a href="#choose"><span class="toc-num">07</span>用什么</a></li>
+      <li><a href="#notes"><span class="toc-num">08</span>坑与边界</a></li>
+    </ol>
+  </nav>
+
+  <main class="doc" id="doc-main">
+    <nav class="chips-nav" aria-label="章节">
+      <a class="sec-chip" href="#what"><span class="toc-num">01</span>是什么</a>
+      <a class="sec-chip" href="#map"><span class="toc-num">02</span>界面地图</a>
+      <a class="sec-chip" href="#dispatch"><span class="toc-num">03</span>派活</a>
+      <a class="sec-chip" href="#board"><span class="toc-num">04</span>看板</a>
+      <a class="sec-chip" href="#legion"><span class="toc-num">05</span>军团</a>
+      <a class="sec-chip" href="#scenarios"><span class="toc-num">06</span>使用场景</a>
+      <a class="sec-chip" href="#choose"><span class="toc-num">07</span>用什么</a>
+      <a class="sec-chip" href="#notes"><span class="toc-num">08</span>坑与边界</a>
+    </nav>
+
+    <div class="empty" id="search-empty" hidden>
+      <p>没找到。试试：</p>
+      <div class="chips" role="group" aria-label="搜索建议">
+        <button class="chip" type="button" data-suggest="看板">看板</button>
+        <button class="chip" type="button" data-suggest="军团">军团</button>
+        <button class="chip" type="button" data-suggest="权限">权限</button>
+        <button class="chip" type="button" data-suggest="场景">场景</button>
+      </div>
+    </div>
+
+    <!-- ===================== 01 · Herdr 是什么 ===================== -->
+    <section class="sec hero reveal" id="what" aria-labelledby="h-what">
+      <p class="kicker">01 / 是什么</p>
+      <h1 id="h-what">写代码的活，交给她的车间。</h1>
+      <p class="lead">工作区、会话、看板、军团 —— Herdr 是编程 agent 的车间，这页讲怎么指挥。</p>
+
+      <p style="margin-top: var(--s5)">Alma 的聊天是她本人；<strong>Herdr 是让编程 agent 在终端里干活的车间</strong> —— Claude Code、Codex、pi、agy 这些都在里面跑。一个项目一个「工作区」，每个 agent 会话是一个标签页。她也是 Herdr 的客户端：在电脑和手机上都能看、能回。</p>
+
+      <p class="hero-cta">
+        <a class="btn btn-primary" href="#scenarios">先看场景，直接抄 ↓</a>
+        <a class="btn" href="#dispatch">怎么派活</a>
+      </p>
+
+      <h2 class="sec-h sub-h" id="h-what-words">先认三个词</h2>
+      <p class="sub-lead">工作区装着会话，会话画成卡片。这三个词搞清楚，后面的命令就都能读懂了。</p>
+
+      <div class="concept-grid">
+        <article class="card concept-card reveal" data-keywords="工作区 workspace 项目 文件夹 仓库 git 新建工作区">
+          <svg class="concept-art" viewBox="0 0 48 48" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 14a3 3 0 0 1 3-3h10l4 5h18a3 3 0 0 1 3 3v16a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3z"/><path d="M5 21h38"/></svg>
+          <p class="mono-tag">Workspace</p>
+          <h3>工作区</h3>
+          <p>一个项目文件夹（通常是 git 仓库），agent 在里面跑。空的时候界面会写「没有工作区 — 新建一个，在某个文件夹里运行 Agent」，下面一个按钮「新建工作区…」。</p>
+          <p class="when"><span class="when-k">什么时候用</span>新项目第一天 —— 先把文件夹变成工作区，之后所有会话都挂在它下面。</p>
+        </article>
+
+        <article class="card concept-card reveal" data-keywords="会话 chat 标签页 pane 状态 working idle done blocked 权限">
+          <svg class="concept-art" viewBox="0 0 48 48" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 12a3 3 0 0 1 3-3h20a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H19l-7 6v-6a3 3 0 0 1-6-3z"/><path d="M42 27a3 3 0 0 1-3 3h-1v6l-7-6h-7a3 3 0 0 1-3-3v-2"/></svg>
+          <p class="mono-tag">Chat</p>
+          <h3>会话</h3>
+          <p>一个 agent 的标签页，有自己的会话上下文。状态就这么四种：</p>
+          <ul class="states">
+            <li><code>working</code> 正在干</li>
+            <li><code>idle</code> 闲着</li>
+            <li><code>done</code> 干完了</li>
+            <li><code>blocked</code> 等你回答（权限提示或提问）</li>
+          </ul>
+          <p class="when"><span class="when-k">什么时候用</span>想让它专心干一件事，就开一个会话；一个任务一个会话。</p>
+        </article>
+
+        <article class="card concept-card reveal" data-keywords="卡片 card 点开 会话 alma herdr card">
+          <svg class="concept-art" viewBox="0 0 48 48" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="9" width="36" height="30" rx="3"/><path d="M6 19h36"/><path d="M13 14h6"/></svg>
+          <p class="mono-tag">Card</p>
+          <h3>卡片</h3>
+          <p>Alma 把一个 herdr 会话画成可点的卡片，点开就进那个会话 —— 不用记 <code>w2:p7</code> 这种 pane id。</p>
+          <p class="when"><span class="when-k">什么时候用</span>终端里同时开了五六个会话，想一眼看出谁在等你就盯卡片。</p>
+        </article>
+      </div>
+
+      <p class="note"><strong>和聊天 / 子 agent 怎么分工：</strong>杂活、查点东西、写小段 → 直接跟 Alma 说；「到仓库里认真干一票、跑测试、提交」→ 交给 Herdr 的会话 / 看板 / 军团。</p>
+    </section>
+
+    <!-- ===================== 02 · 界面地图 ===================== -->
+    <section class="sec reveal" id="map" aria-labelledby="h-map">
+      <p class="kicker">02 / 界面地图</p>
+      <h2 class="sec-h" id="h-map">屏幕左边那三个页签</h2>
+      <p class="lead">Herdr 侧能看的东西就这几样：工作区、看板、军团。会话挂在工作区下面。</p>
+
+      <div class="tablewrap">
+        <table class="tabtable">
+          <thead>
+            <tr>
+              <th scope="col">页签</th>
+              <th scope="col">是什么</th>
+              <th scope="col">什么时候用</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr data-keywords="地图 alma 页签 对话 聊天 侧栏">
+              <th scope="row"><code>Alma</code></th>
+              <td>对话。你平时跟她说话的地方。</td>
+              <td>想聊、想问、想让它去办事</td>
+            </tr>
+            <tr class="is-key" data-keywords="地图 herdr 页签 编程 agent 车间 侧栏">
+              <th scope="row"><code>Herdr</code></th>
+              <td>编程 agent 的车间。工作区、会话、看板、军团都在这儿。</td>
+              <td>要到仓库里干活、盯进度</td>
+            </tr>
+            <tr data-keywords="地图 远程桌面 页签 另一台电脑 屏幕 remote">
+              <th scope="row"><code>远程桌面</code></th>
+              <td>远程屏幕：另一台电脑的桌面。</td>
+              <td>想看那台机器现在什么样</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p class="note"><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>A</kbd> 在 Alma 和 Herdr 之间切。左边那一格就是这页要讲的全部。</p>
+
+      <div class="mapgrid">
+        <article class="card reveal" data-keywords="地图 工作区列表 侧栏 会话 空态 没有工作区">
+          <p class="mono-tag">Workspaces</p>
+          <h3>工作区列表</h3>
+          <p>每个工作区下面挂着它的会话。一个都没有时显示「没有工作区」，就等你建第一个。</p>
+          <p class="when"><span class="when-k">什么时候用</span>找「上次那个活儿在哪个项目里干的」—— 先看工作区，再往下看会话。</p>
+        </article>
+
+        <article class="card reveal" data-keywords="地图 看板 board 流水线 卡片 待办 待检查 验收">
+          <p class="mono-tag">Board</p>
+          <h3>看板</h3>
+          <p>卡片的流水线：待办 → 进行中 → 待检查 → 已验收。详见 <a href="#board">04 · 看板</a>。</p>
+          <p class="when"><span class="when-k">什么时候用</span>手上是「一堆互不相干的小活」，要并行、要一眼看进度。</p>
+        </article>
+
+        <article class="card reveal" data-keywords="地图 军团 legion 小队 squad 军衔 战绩 常备">
+          <p class="mono-tag">Legion</p>
+          <h3>军团</h3>
+          <p>按项目编好的常备小队，有呼号、有军衔、有战绩。详见 <a href="#legion">05 · 军团</a>。</p>
+          <p class="when"><span class="when-k">什么时候用</span>同一类大活反复干 —— 先编好队，以后一嗓子就出击。</p>
+        </article>
+
+        <article class="card reveal" data-keywords="地图 分组 group 折叠 标题 alma herdr group 侧栏">
+          <p class="mono-tag">Group</p>
+          <h3>分组</h3>
+          <p>会话多了可以分组折叠成一个标题，一个标题下面好几个会话，眼不见心不烦。</p>
+          <p class="when"><span class="when-k">什么时候用</span>一个项目里同时开着五六个会话 —— 按活儿来分队，别靠记 pane 号。</p>
+        </article>
+
+        <article class="card reveal" data-keywords="地图 通知 提问 进度 结果 停下来了 通知我">
+          <p class="mono-tag">Notify</p>
+          <h3>进度和通知</h3>
+          <p>同一个会话的进度、提问、结果直接显示在那个会话里；它停下或要你回答时，Herdr 会通知你。</p>
+          <p class="when"><span class="when-k">什么时候用</span>派完就去干别的 —— 它卡住会来叫你，不用守着屏幕。</p>
+        </article>
+      </div>
+
+      <div class="card reveal" style="margin-top: var(--s6)" data-keywords="地图 新建工作区 创建 文件夹 alma herdr new cwd new-workspace title">
+        <p class="mono-tag">New</p>
+        <h3>怎么建第一个工作区</h3>
+        <p class="when"><span class="when-k">什么时候用</span>手上的项目还不在 Herdr 里 —— 三种办法挑一个，效果一样。</p>
+        <ul class="scenario-steps">
+          <li>
+            <p>界面上点「新建工作区…」，选一个文件夹。</p>
+          </li>
+          <li>
+            <p>或者直接说一句：</p>
+            <button class="copy copyline" type="button" data-copy="在 ~/code/blog 里开个工作区"><span class="copy-label">在 ~/code/blog 里开个工作区</span></button>
+          </li>
+          <li>
+            <p>或者敲命令（不派任务就是空会话等你）：</p>
+            <button class="copy copyline" type="button" data-copy="alma herdr new --cwd 'D:\code\blog' --new-workspace --title &quot;Blog&quot;"><span class="copy-label">alma herdr new --cwd 'D:\code\blog' --new-workspace --title "Blog"</span></button>
+          </li>
+        </ul>
+      </div>
+
+      <p class="note"><strong>新文件夹第一次打开会停在「是否信任此文件夹?」</strong> —— 这是 agent 在问权限，得回答一下。要不要信任，等用户自己确认；确认了再答：</p>
+      <p><button class="copy copyline" type="button" data-copy="alma herdr answer --pane &lt;pane&gt; --option 1"><span class="copy-label">alma herdr answer --pane &lt;pane&gt; --option 1</span></button></p>
+    </section>
+
+    <!-- ===================== 03 · 派活给一个会话 ===================== -->
+    <section class="sec reveal" id="dispatch" aria-labelledby="h-dispatch">
+      <p class="kicker">03 / 派活</p>
+      <h2 class="sec-h" id="h-dispatch">派活给一个会话</h2>
+      <p class="lead">最常见的一步：直接说「让 herdr 修一下登录超时」—— 她找对工作区、开一个新会话、把任务写完整送进去，回头给你一张卡片。</p>
+
+      <p class="note"><strong>什么时候用：</strong>一件正经的仓库活 —— 改代码、跑测试、提交。说完就不用管了，它停了你再去看。</p>
+
+      <details class="group" open>
+        <summary>
+          <svg class="group-chevron" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+          <h3 class="grp-h">先看清楚现在有什么</h3>
+        </summary>
+        <div class="clitable">
+          <div class="cli-row" data-keywords="workspaces 工作区 列表 几个会话 有哪些">
+            <button class="copy copyline" type="button" data-copy="alma herdr workspaces"><span class="copy-label">alma herdr workspaces</span></button>
+            <p class="cli-desc">有哪些工作区、各自几个会话。</p>
+          </div>
+          <div class="cli-row" data-keywords="chats 会话 列表 pane id agent 状态 在干嘛">
+            <button class="copy copyline" type="button" data-copy="alma herdr chats &lt;workspace&gt;"><span class="copy-label">alma herdr chats &lt;workspace&gt;</span></button>
+            <p class="cli-desc">该工作区的会话（pane id、agent、状态、在干嘛）。</p>
+          </div>
+        </div>
+      </details>
+
+      <details class="group" open>
+        <summary>
+          <svg class="group-chevron" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+          <h3 class="grp-h">开一个、接着干、回答它、收工</h3>
+        </summary>
+        <div class="clitable">
+          <div class="cli-row" data-keywords="new 新会话 派任务 标题 title workspace 开一个">
+            <button class="copy copyline" type="button" data-copy="alma herdr new --workspace alma --title &quot;Fix login timeout&quot; &quot;登录表单在慢网下 5 秒超时，改成 30 秒并加测试，测试过就提交。&quot;"><span class="copy-label">alma herdr new --workspace alma --title "Fix login timeout" "登录表单在慢网下 5 秒超时，改成 30 秒并加测试，测试过就提交。"</span></button>
+            <p class="cli-desc">开一个新会话并把任务送进去。任务写清楚：它看不到你们这段对话。</p>
+          </div>
+          <div class="cli-row" data-keywords="send 接着干 追加 空闲 完成 继续">
+            <button class="copy copyline" type="button" data-copy="alma herdr send --pane w2:p7 &quot;再把空列表的情况也补个测试。&quot;"><span class="copy-label">alma herdr send --pane w2:p7 "再把空列表的情况也补个测试。"</span></button>
+            <p class="cli-desc">接着干。只有空闲 / 已完成才接；<code>working</code> 和 <code>blocked</code> 会拒绝。</p>
+          </div>
+          <div class="cli-row" data-keywords="answer 回答 blocked 权限提示 选项 option text submit 卡住">
+            <button class="copy copyline" type="button" data-copy="alma herdr answer --pane w2:p31 --option 1"><span class="copy-label">alma herdr answer --pane w2:p31 --option 1</span></button>
+            <p class="cli-desc"><code>chats</code> 看到 <code>blocked</code> 就答这个。要填文字就加 <code>--text "Use SQLite"</code>；要提交就 <code>--submit</code>。</p>
+          </div>
+          <div class="cli-row" data-keywords="card 卡片 不打扰 看一眼 状态">
+            <button class="copy copyline" type="button" data-copy="alma herdr card --pane w2:p7"><span class="copy-label">alma herdr card --pane w2:p7</span></button>
+            <p class="cli-desc">只打印会话卡片，不打扰它。</p>
+          </div>
+          <div class="cli-row" data-keywords="close 关掉 结束 收起 会话">
+            <button class="copy copyline" type="button" data-copy="alma herdr close --pane w2:p31"><span class="copy-label">alma herdr close --pane w2:p31</span></button>
+            <p class="cli-desc">关掉结束的会话。</p>
+          </div>
+        </div>
+      </details>
+
+      <details class="group" open>
+        <summary>
+          <svg class="group-chevron" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+          <h3 class="grp-h">在终端里操作那个 pane（不是跟 agent 说话）</h3>
+        </summary>
+        <div class="clitable">
+          <div class="cli-row" data-keywords="run 命令 终端 pane 执行 跑命令 wait">
+            <button class="copy copyline" type="button" data-copy="alma herdr run --pane w2:p9 &quot;pnpm test&quot; --wait 20"><span class="copy-label">alma herdr run --pane w2:p9 "pnpm test" --wait 20</span></button>
+            <p class="cli-desc">在它的终端里敲一条命令，等 20 秒看结果。</p>
+          </div>
+          <div class="cli-row" data-keywords="read 屏幕 看输出 lines 日志 结果">
+            <button class="copy copyline" type="button" data-copy="alma herdr read --pane w2:p9 --lines 40"><span class="copy-label">alma herdr read --pane w2:p9 --lines 40</span></button>
+            <p class="cli-desc">读一下那个终端的屏幕（最后 40 行）。</p>
+          </div>
+          <div class="cli-row" data-keywords="keys 按键 ctrl+c 中断 打断 escape">
+            <button class="copy copyline" type="button" data-copy="alma herdr keys --pane w2:p9 ctrl+c"><span class="copy-label">alma herdr keys --pane w2:p9 ctrl+c</span></button>
+            <p class="cli-desc">按几次键 —— 比如卡住了来一发 <code>ctrl+c</code>。</p>
+          </div>
+          <div class="cli-row" data-keywords="put 文件 塞个文件 附件 上传 拖进去">
+            <button class="copy copyline" type="button" data-copy="alma herdr put --pane w2:p9 ./slides.pdf"><span class="copy-label">alma herdr put --pane w2:p9 ./slides.pdf</span></button>
+            <p class="cli-desc">给那个文件夹塞个文件。</p>
+          </div>
+        </div>
+      </details>
+
+      <details class="group" open>
+        <summary>
+          <svg class="group-chevron" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+          <h3 class="grp-h">别的电脑</h3>
+        </summary>
+        <div class="clitable">
+          <div class="cli-row" data-keywords="computers 别的电脑 另一台 家里 远程 配对">
+            <button class="copy copyline" type="button" data-copy="alma herdr computers"><span class="copy-label">alma herdr computers</span></button>
+            <p class="cli-desc">哪些别的电脑能替你干活。之后任意 herdr 命令加 <code>--computer "Home PC"</code>。</p>
+          </div>
+          <div class="cli-row" data-keywords="computer 别的电脑 家里 那台 远程 派活">
+            <button class="copy copyline" type="button" data-copy="alma herdr new --computer &quot;Home PC&quot; --workspace game --title &quot;存档修复&quot; &quot;修掉存档里的坐标偏移，测试过了再提交。&quot;"><span class="copy-label">alma herdr new --computer "Home PC" --workspace game --title "存档修复" "修掉存档里的坐标偏移，测试过了再提交。"</span></button>
+            <p class="cli-desc">远程开一个会话。第一次连会拨号，连不上会告诉你。</p>
+          </div>
+        </div>
+      </details>
+
+      <details class="group" open>
+        <summary>
+          <svg class="group-chevron" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+          <h3 class="grp-h">分组</h3>
+        </summary>
+        <div class="clitable">
+          <div class="cli-row" data-keywords="group set 分组 折叠 标题 侧栏">
+            <button class="copy copyline" type="button" data-copy="alma herdr group set &quot;Editor Refactor&quot;"><span class="copy-label">alma herdr group set "Editor Refactor"</span></button>
+            <p class="cli-desc">把当前会话归到一个分组标题下面。</p>
+          </div>
+          <div class="cli-row" data-keywords="group list 分组 列表 有哪些">
+            <button class="copy copyline" type="button" data-copy="alma herdr group list"><span class="copy-label">alma herdr group list</span></button>
+            <p class="cli-desc">现在有哪些分组。</p>
+          </div>
+          <div class="cli-row" data-keywords="group dissolve 解散 分组 拆开 id">
+            <button class="copy copyline" type="button" data-copy="alma herdr group dissolve &lt;id&gt;"><span class="copy-label">alma herdr group dissolve &lt;id&gt;</span></button>
+            <p class="cli-desc">解散一个分组，会话还留着。</p>
+          </div>
+        </div>
+      </details>
+
+      <ul class="caveat-list">
+        <li class="caveat" data-keywords="小规则 一个任务 会话 写自洽 task 看不到对话">
+          <h3 class="grp-h">派活的三条小规则</h3>
+          <p>一个任务一个会话；task 要写自洽 —— 那个会话里的 agent 看不到你和 Alma 这段对话；别默认加 <code>--agent</code> / <code>--model</code>，用户是默认就用默认。</p>
+        </li>
+      </ul>
+    </section>
+
+    <!-- ===================== 04 · 看板 ===================== -->
+    <section class="sec reveal" id="board" aria-labelledby="h-board">
+      <p class="kicker">04 / 看板</p>
+      <h2 class="sec-h" id="h-board">看板：一堆活排成流水线</h2>
+      <p class="lead">每张卡在自己的 herdr 会话里跑 —— 卡片标题加正文就是任务。Alma 会自己挪卡，你只管看和三列点头。</p>
+
+      <div class="colgrid">
+        <article class="card col-card reveal" data-keywords="to do 待办 列 卡片 排队 没开始">
+          <p class="mono-tag">To do</p>
+          <h3>待办</h3>
+          <p>还没开跑的卡。</p>
+          <p class="when"><span class="when-k">什么时候用</span>先想到的都往里丢，顺序就是干的顺序。</p>
+        </article>
+
+        <article class="card col-card reveal" data-keywords="in progress 进行中 正在干 working 列">
+          <p class="mono-tag">In progress</p>
+          <h3>进行中</h3>
+          <p>它的会话正在干。</p>
+          <p class="when"><span class="when-k">什么时候用</span>想知道「现在到底有几件事在动」。</p>
+        </article>
+
+        <article class="card col-card reveal" data-keywords="review 待检查 停下了 最后说的话 等你 权限">
+          <p class="mono-tag">Review</p>
+          <h3>待检查</h3>
+          <p>会话停了，卡上附上它最后说的话；等你回答权限提示时会显示「等你」。</p>
+          <p class="when"><span class="when-k">什么时候用</span>这一栏就是「要你点头的」—— 每天都先看它。</p>
+        </article>
+
+        <article class="card col-card reveal" data-keywords="done 已验收 完成 关掉 issue 列">
+          <p class="mono-tag">Done</p>
+          <h3>已验收</h3>
+          <p>你看过、点了头的卡。</p>
+          <p class="when"><span class="when-k">什么时候用</span>验收通过挪这儿；接了 issue 的板，挪进来 issue 会被评论并关掉。</p>
+        </article>
+      </div>
+
+      <p class="note"><strong>自动跑：</strong>新看板默认开启，同时最多 5 张卡在跑（<code>--parallel N</code> 调；<code>0</code> = 只手动跑）。想先排好顺序再开跑，就先用 <code>--parallel 0</code>。</p>
+
+      <details class="group" open>
+        <summary>
+          <svg class="group-chevron" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+          <h3 class="grp-h">建板、加卡、挪卡</h3>
+        </summary>
+        <div class="clitable">
+          <div class="cli-row" data-keywords="board 看板 列表 计数 各列">
+            <button class="copy copyline" type="button" data-copy="alma board"><span class="copy-label">alma board</span></button>
+            <p class="cli-desc">所有看板（各列计数）。</p>
+          </div>
+          <div class="cli-row" data-keywords="board new 新看板 建板 workspace cwd project">
+            <button class="copy copyline" type="button" data-copy="alma board new &quot;登录页改版&quot; --workspace alma"><span class="copy-label">alma board new "登录页改版" --workspace alma</span></button>
+            <p class="cli-desc">建一个看板。也可以 <code>--cwd &lt;文件夹&gt;</code> 指定文件夹。</p>
+          </div>
+          <div class="cli-row" data-keywords="board add 加卡 卡片 body 任务 自动开始 attach">
+            <button class="copy copyline" type="button" data-copy="alma board add &quot;登录页改版&quot; &quot;修登录超时&quot; --body &quot;测试全绿、改动已提交就算完&quot;"><span class="copy-label">alma board add "登录页改版" "修登录超时" --body "测试全绿、改动已提交就算完"</span></button>
+            <p class="cli-desc">加一张卡（<code>--body</code> 写清「做到什么算完」）。加完就按顺序自动开始。</p>
+          </div>
+          <div class="cli-row" data-keywords="board show card 看卡 详情 历史">
+            <button class="copy copyline" type="button" data-copy="alma board show &quot;登录页改版&quot;"><span class="copy-label">alma board show "登录页改版"</span></button>
+            <p class="cli-desc">看这个板的各列。<code>alma board card &lt;card&gt;</code> 看单张卡的全貌。</p>
+          </div>
+          <div class="cli-row" data-keywords="board send 打回 退回 review 不满意 再来">
+            <button class="copy copyline" type="button" data-copy="alma board send &lt;card&gt; &quot;再补一条边界用例&quot;"><span class="copy-label">alma board send &lt;card&gt; "再补一条边界用例"</span></button>
+            <p class="cli-desc">Review 里不满意就打回，卡自己回 In progress。</p>
+          </div>
+          <div class="cli-row" data-keywords="board move done 验收 挪卡 移动">
+            <button class="copy copyline" type="button" data-copy="alma board move &lt;card&gt; done"><span class="copy-label">alma board move &lt;card&gt; done</span></button>
+            <p class="cli-desc">验收通过，挪到 done。</p>
+          </div>
+          <div class="cli-row" data-keywords="board set parallel follow 并行 自动 设置">
+            <button class="copy copyline" type="button" data-copy="alma board set &quot;登录页改版&quot; --parallel 3 --follow on"><span class="copy-label">alma board set "登录页改版" --parallel 3 --follow on</span></button>
+            <p class="cli-desc">调同时跑几张、要不要一直跟着。</p>
+          </div>
+          <div class="cli-row" data-keywords="board gather 收成卡片 已经在跑 整理 现有会话">
+            <button class="copy copyline" type="button" data-copy="alma board gather &quot;我的看板&quot;"><span class="copy-label">alma board gather "我的看板"</span></button>
+            <p class="cli-desc">把已经在跑的 herdr 会话都收成卡片（按它的状态摆好）。</p>
+          </div>
+          <div class="cli-row" data-keywords="board add attach 附件 图片 mock 文件">
+            <button class="copy copyline" type="button" data-copy="alma board add &quot;登录页改版&quot; &quot;登录页重做&quot; --attach mock.png"><span class="copy-label">alma board add "登录页改版" "登录页重做" --attach mock.png</span></button>
+            <p class="cli-desc">给卡带个附件。</p>
+          </div>
+          <div class="cli-row" data-keywords="board new project 团队 共享 git 看板">
+            <button class="copy copyline" type="button" data-copy="alma board new &quot;登录页改版&quot; --workspace alma --project"><span class="copy-label">alma board new "登录页改版" --workspace alma --project</span></button>
+            <p class="cli-desc"><code>--project</code> 让团队通过 git 共享这个看板。</p>
+          </div>
+        </div>
+      </details>
+
+      <details class="group" open>
+        <summary>
+          <svg class="group-chevron" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+          <h3 class="grp-h">接 GitHub / Gitea 的 issue</h3>
+        </summary>
+        <div class="clitable">
+          <div class="cli-row" data-keywords="issues issue-label 拉 issue GitHub Gitea 标签 自动">
+            <button class="copy copyline" type="button" data-copy="alma board set &quot;登录页改版&quot; --issues on --issue-label alma"><span class="copy-label">alma board set "登录页改版" --issues on --issue-label alma</span></button>
+            <p class="cli-desc">打开这个板的 issue 接入（只拉打了这个标签的）。</p>
+          </div>
+          <div class="cli-row" data-keywords="sync 同步 issue 立即 拉">
+            <button class="copy copyline" type="button" data-copy="alma board sync"><span class="copy-label">alma board sync</span></button>
+            <p class="cli-desc">不用等，现在同步一次。</p>
+          </div>
+          <div class="cli-row" data-keywords="issue 开 issue 从卡片 GitHub Gitea 新建">
+            <button class="copy copyline" type="button" data-copy="alma board issue &lt;card&gt;"><span class="copy-label">alma board issue &lt;card&gt;</span></button>
+            <p class="cli-desc">从一张卡反向开一个 issue，两边连上。</p>
+          </div>
+        </div>
+      </details>
+
+      <details class="group" open>
+        <summary>
+          <svg class="group-chevron" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+          <h3 class="grp-h">接 GitHub Projects</h3>
+        </summary>
+        <div class="clitable">
+          <div class="cli-row" data-keywords="projects GitHub Projects 项目板 Gitea owner">
+            <button class="copy copyline" type="button" data-copy="alma board projects"><span class="copy-label">alma board projects</span></button>
+            <p class="cli-desc">看仓库主人有哪些 Projects 板。</p>
+          </div>
+          <div class="cli-row" data-keywords="sync-project 同步 project 号 acme 5">
+            <button class="copy copyline" type="button" data-copy="alma board set &quot;登录页改版&quot; --sync-project acme/5"><span class="copy-label">alma board set "登录页改版" --sync-project acme/5</span></button>
+            <p class="cli-desc">跟一个 Projects 板同步（按它的 Status 拉进来当卡）。</p>
+          </div>
+          <div class="cli-row" data-keywords="item 加到 project 卡片 草稿">
+            <button class="copy copyline" type="button" data-copy="alma board item &lt;card&gt;"><span class="copy-label">alma board item &lt;card&gt;</span></button>
+            <p class="cli-desc">把一张卡加进那个 Projects 板。</p>
+          </div>
+        </div>
+      </details>
+
+      <p class="note"><strong>什么时候用：</strong><code>--issues on</code> 之后，仓库里新开的 issue 会自动拉进来变成卡，agent 一张张做；Review 那一栏一眼看到哪些要你点头，挪到 Done 它会去评论并关掉 issue。</p>
+    </section>
+
+    <!-- ===================== 05 · 军团 ===================== -->
+    <section class="sec reveal" id="legion" aria-labelledby="h-legion">
+      <p class="kicker">05 / 军团</p>
+      <h2 class="sec-h" id="h-legion">军团：编好队的常备小队</h2>
+      <p class="lead">按项目编好的常备 agent 名册 —— 谁干什么、用什么模型、打得好不好，都记着。有活儿派一个小队出去。</p>
+
+      <div class="mapgrid two-up">
+        <article class="card reveal" data-keywords="军团 成员 呼号 角色 军衔 战绩 roster commander engineer reviewer scout">
+          <p class="mono-tag">Unit</p>
+          <h3>成员</h3>
+          <p>呼号（Alpha、Bravo…）加角色：<code>commander</code> 指挥 / <code>engineer</code> 工程 / <code>reviewer</code> 审阅 / <code>scout</code> 侦察。各有指定的 agent 和模型，还记战绩 —— 打过几仗、赢了几次、被打回几次。</p>
+          <p class="when"><span class="when-k">什么时候用</span>想知道「上次那活儿谁干得漂亮」—— 赢了涨军衔，能打的优先被派。</p>
+        </article>
+
+        <article class="card reveal" data-keywords="军团 squad 小队 阵型 常驻命令 目标 objectives 预算 时限 worktree push main">
+          <p class="mono-tag">Squad</p>
+          <h3>小队</h3>
+          <p>一个 squad 绑一个项目，带阵型（怎么打）、常驻命令（预算、时限、是否 worktree、不许直接 push main）和<strong>目标（objectives）</strong> —— 用测试命令判定「这仗赢了没有」。</p>
+          <p class="when"><span class="when-k">什么时候用</span>一个项目你会反复干同类大活 —— 编一次队，规矩写一次。</p>
+        </article>
+
+        <article class="card reveal" data-keywords="军团 operation 行动 出击 指挥官 lead 战斗面板 进度 花费">
+          <p class="mono-tag">Operation</p>
+          <h3>行动</h3>
+          <p>一次 operation = 派一个小队打一仗。指挥官是一个 lead 对话；你在战斗面板上看每个成员的进度、花费、问题。</p>
+          <p class="when"><span class="when-k">什么时候用</span>说不清怎么拆的大活 —— 让小队自己侦察、计划、分轮、合流。</p>
+        </article>
+
+        <article class="card reveal" data-keywords="军团 debrief 复盘 objectives 目标 全绿 胜 晋升 军衔">
+          <p class="mono-tag">Debrief</p>
+          <h3>复盘</h3>
+          <p><code>alma legion debrief</code> 跑 objectives：全绿 = 胜，军衔和晋升一起更新。打不下去就 <code>--end "为什么打不下去"</code>。</p>
+          <p class="when"><span class="when-k">什么时候用</span>每次行动结束都说一句 —— 不写着不记，下次还得从零开始。</p>
+        </article>
+      </div>
+
+      <details class="group" open>
+        <summary>
+          <svg class="group-chevron" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+          <h3 class="grp-h">编制：把这支队伍建起来</h3>
+        </summary>
+        <div class="clitable">
+          <div class="cli-row" data-keywords="军团 legion init 初始化 建队 template standard light assault 模板">
+            <button class="copy copyline" type="button" data-copy="alma legion init"><span class="copy-label">alma legion init</span></button>
+            <p class="cli-desc">读项目、自动建一支默认小队。模板可选 <code>--template standard|light|assault</code>。</p>
+          </div>
+          <div class="cli-row" data-keywords="军团 legion status 小队 状态 命令 目标">
+            <button class="copy copyline" type="button" data-copy="alma legion status"><span class="copy-label">alma legion status</span></button>
+            <p class="cli-desc">看这支小队：谁在、什么规矩、目标是什么。</p>
+          </div>
+          <div class="cli-row" data-keywords="军团 legion roster 名册 军衔 战绩 所有成员">
+            <button class="copy copyline" type="button" data-copy="alma legion roster"><span class="copy-label">alma legion roster</span></button>
+            <p class="cli-desc">看所有成员的军衔和战绩。</p>
+          </div>
+          <div class="cli-row" data-keywords="军团 legion undo 撤销 撤回 解散 编制">
+            <button class="copy copyline" type="button" data-copy="alma legion undo"><span class="copy-label">alma legion undo</span></button>
+            <p class="cli-desc">撤销刚建的编制（小队和它的新兵一起走）。</p>
+          </div>
+        </div>
+      </details>
+
+      <details class="group" open>
+        <summary>
+          <svg class="group-chevron" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+          <h3 class="grp-h">出击</h3>
+        </summary>
+        <div class="clitable">
+          <div class="cli-row" data-keywords="军团 legion deploy 出击 派小队 打一仗 任务 作战命令">
+            <button class="copy copyline" type="button" data-copy="alma legion deploy &quot;把 React 18 升到 19 并修所有类型错&quot;"><span class="copy-label">alma legion deploy "把 React 18 升到 19 并修所有类型错"</span></button>
+            <p class="cli-desc">出击，打印作战命令。这个对话就是指挥官。</p>
+          </div>
+        </div>
+      </details>
+
+      <details class="group" open>
+        <summary>
+          <svg class="group-chevron" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+          <h3 class="grp-h">行动中：指挥官用的那些</h3>
+        </summary>
+        <div class="clitable">
+          <div class="cli-row" data-keywords="军团 legion spawn 派一个成员 分身 callsign 呼号">
+            <button class="copy copyline" type="button" data-copy="alma legion spawn &lt;呼号&gt; &quot;分给它的活&quot;"><span class="copy-label">alma legion spawn &lt;呼号&gt; "分给它的活"</span></button>
+            <p class="cli-desc">让一个成员开工，把它的那份活交代清楚。</p>
+          </div>
+          <div class="cli-row" data-keywords="军团 legion scout 侦察 读文件 files dir 摸底">
+            <button class="copy copyline" type="button" data-copy="alma legion scout --files 40 --dir src"><span class="copy-label">alma legion scout --files 40 --dir src</span></button>
+            <p class="cli-desc">侦察兵读了什么：40 个文件、在 <code>src</code> 下。</p>
+          </div>
+          <div class="cli-row" data-keywords="军团 legion plan 计划 轮次 冲突 计划书 file">
+            <button class="copy copyline" type="button" data-copy="alma legion plan --file -"><span class="copy-label">alma legion plan --file -</span></button>
+            <p class="cli-desc">把轮次和冲突交上来（JSON，从标准输入读）。</p>
+          </div>
+          <div class="cli-row" data-keywords="军团 legion round 下一轮 开打 轮次">
+            <button class="copy copyline" type="button" data-copy="alma legion round"><span class="copy-label">alma legion round</span></button>
+            <p class="cli-desc">开始下一轮。</p>
+          </div>
+          <div class="cli-row" data-keywords="军团 legion take 拿下 报告 测试 tests 模块">
+            <button class="copy copyline" type="button" data-copy="alma legion take &lt;呼号&gt; src/auth --tests 38/38"><span class="copy-label">alma legion take &lt;呼号&gt; src/auth --tests 38/38</span></button>
+            <p class="cli-desc">某块地拿下了，测试 38/38 全过。</p>
+          </div>
+          <div class="cli-row" data-keywords="军团 legion report 报告 一句话 进度 cost">
+            <button class="copy copyline" type="button" data-copy="alma legion report &lt;呼号&gt; &quot;一句话&quot;"><span class="copy-label">alma legion report &lt;呼号&gt; &quot;一句话&quot;</span></button>
+            <p class="cli-desc">让某个成员汇报一句话。</p>
+          </div>
+          <div class="cli-row" data-keywords="军团 legion ask 提问 问题 选项 option 只有你能答">
+            <button class="copy copyline" type="button" data-copy="alma legion ask &lt;呼号|me&gt; &quot;问题&quot; --option &quot;A&quot; --option &quot;B&quot;"><span class="copy-label">alma legion ask &lt;呼号|me&gt; "问题" --option "A" --option "B"</span></button>
+            <p class="cli-desc">问一个只有你能答的问题（给选项）。</p>
+          </div>
+          <div class="cli-row" data-keywords="军团 legion lesson 教训 打回 下次别这样 rework">
+            <button class="copy copyline" type="button" data-copy="alma legion lesson &lt;呼号&gt; &quot;下次别这样&quot;"><span class="copy-label">alma legion lesson &lt;呼号&gt; "下次别这样"</span></button>
+            <p class="cli-desc">打回一次，教训跟着这个成员走。</p>
+          </div>
+          <div class="cli-row" data-keywords="军团 legion watch 看战况 战斗面板 进度 花费">
+            <button class="copy copyline" type="button" data-copy="alma legion watch"><span class="copy-label">alma legion watch</span></button>
+            <p class="cli-desc">看这一仗现在什么样。</p>
+          </div>
+        </div>
+      </details>
+
+      <details class="group" open>
+        <summary>
+          <svg class="group-chevron" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+          <h3 class="grp-h">收尾与补给</h3>
+        </summary>
+        <div class="clitable">
+          <div class="cli-row" data-keywords="军团 legion debrief 复盘 跑 objectives 全绿 胜 晋升 军衔">
+            <button class="copy copyline" type="button" data-copy="alma legion debrief"><span class="copy-label">alma legion debrief</span></button>
+            <p class="cli-desc">跑 objectives，全绿 = 胜，更新军衔和晋升。</p>
+          </div>
+          <div class="cli-row" data-keywords="军团 legion debrief end 打不下去 结束 原因">
+            <button class="copy copyline" type="button" data-copy="alma legion debrief --end &quot;为什么打不下去&quot;"><span class="copy-label">alma legion debrief --end "为什么打不下去"</span></button>
+            <p class="cli-desc">打不下去就收兵，写清为什么。</p>
+          </div>
+          <div class="cli-row" data-keywords="军团 legion recruit 招人 新人 eng agent claude role">
+            <button class="copy copyline" type="button" data-copy="alma legion recruit --role eng --agent claude"><span class="copy-label">alma legion recruit --role eng --agent claude</span></button>
+            <p class="cli-desc">招一个工兵，用 claude 干活。</p>
+          </div>
+          <div class="cli-row" data-keywords="军团 legion unit 改配置 model 模型 呼号">
+            <button class="copy copyline" type="button" data-copy="alma legion unit &lt;呼号&gt; --model …"><span class="copy-label">alma legion unit &lt;呼号&gt; --model …</span></button>
+            <p class="cli-desc">给某个成员换模型。</p>
+          </div>
+          <div class="cli-row" data-keywords="军团 legion objectives 目标 测试命令 npm test 判定">
+            <button class="copy copyline" type="button" data-copy="alma legion objectives &quot;npm test&quot;"><span class="copy-label">alma legion objectives "npm test"</span></button>
+            <p class="cli-desc">换掉 objectives —— 这仗算不算赢，就看这条测试命令。</p>
+          </div>
+        </div>
+      </details>
+
+      <p class="note"><strong>什么时候用：</strong>说不清拆分的<strong>大活</strong> —— 先让小队侦察 → 计划 → 分轮 → 合流 → 复盘，你只在要点头的地方出现。</p>
+    </section>
+
+    <!-- ===================== 06 · 使用场景 ===================== -->
+    <section class="sec reveal" id="scenarios" aria-labelledby="h-scenarios">
+      <p class="kicker">06 / 使用场景</p>
+      <h2 class="sec-h" id="h-scenarios">使用场景：挑一个，照着抄</h2>
+      <p class="lead">八种最常见的用法，每张卡最后一行的命令或那句话，点一下就复制。</p>
+
+      <ol class="scenarios">
+        <li class="card scenario reveal" data-keywords="场景 修 bug bug 小修 会话 权限提示 让 herdr 修一下 登录超时">
+          <p class="mono-tag">场景 01</p>
+          <h3>修一个 bug</h3>
+          <p class="when"><span class="when-k">什么时候用</span>一个小毛病，想让它顺手改掉、顺手跑测试、顺手提交。</p>
+          <ol class="scenario-steps">
+            <li>
+              <p>说一句，别写命令：</p>
+              <button class="copy copyline" type="button" data-copy="让 herdr 修一下登录超时"><span class="copy-label">让 herdr 修一下登录超时</span></button>
+            </li>
+            <li>
+              <p>它会开一个会话、给你一张卡片。点开卡片就是那个会话的终端。</p>
+            </li>
+            <li>
+              <p>卡在权限提示上（状态是 <code>blocked</code>）就回答它 —— 要不要信任、要不要授权，你说了算：</p>
+              <button class="copy copyline" type="button" data-copy="alma herdr answer --pane w2:p31 --option 1"><span class="copy-label">alma herdr answer --pane w2:p31 --option 1</span></button>
+            </li>
+            <li>
+              <p>它停下（<code>review</code>）就看它最后说了什么、改了哪些文件。满意就收工，不满意就接着派：</p>
+              <button class="copy copyline" type="button" data-copy="alma herdr send --pane w2:p7 &quot;测试再补一条空列表的。&quot;"><span class="copy-label">alma herdr send --pane w2:p7 "测试再补一条空列表的。"</span></button>
+            </li>
+          </ol>
+        </li>
+
+        <li class="card scenario reveal" data-keywords="场景 issue 批量 清 issue 看板 backlog 拉取 GitHub Gitea 20 个">
+          <p class="mono-tag">场景 02</p>
+          <h3>把 20 个 issue 清一遍</h3>
+          <p class="when"><span class="when-k">什么时候用</span>仓库里攒了一堆 bug issue，你想让它们自己排着队被做掉。</p>
+          <ol class="scenario-steps">
+            <li>
+              <p>建一个专门的板，打开 issue 接入：</p>
+              <button class="copy copyline" type="button" data-copy="alma board new backlog --issues on --issue-label bug"><span class="copy-label">alma board new backlog --issues on --issue-label bug</span></button>
+            </li>
+            <li>
+              <p>标签是 <code>bug</code> 的 issue 会自己进来变成卡；同时最多 5 张在跑。</p>
+            </li>
+            <li>
+              <p>过一会儿回来，只看 Review 那一栏：写完了在等你点头的卡都在这儿。</p>
+              <button class="copy copyline" type="button" data-copy="alma board show backlog"><span class="copy-label">alma board show backlog</span></button>
+            </li>
+            <li>
+              <p>满意的挪到 done（它顺手把对应 issue 评论并关掉），不满意的打回：</p>
+              <button class="copy copyline" type="button" data-copy="alma board move &lt;card&gt; done"><span class="copy-label">alma board move &lt;card&gt; done</span></button>
+              <button class="copy copyline" type="button" data-copy="alma board send &lt;card&gt; &quot;复现步骤照 issue 里那段来&quot;"><span class="copy-label">alma board send &lt;card&gt; "复现步骤照 issue 里那段来"</span></button>
+            </li>
+          </ol>
+        </li>
+
+        <li class="card scenario reveal" data-keywords="场景 大重构 legion 军团 重构 deploy init debrief 大活">
+          <p class="mono-tag">场景 03</p>
+          <h3>大重构</h3>
+          <p class="when"><span class="when-k">什么时候用</span>一件说不清怎么拆的大活 —— 拆错了返工比干活还久，那就交给小队。</p>
+          <ol class="scenario-steps">
+            <li>
+              <p>先编队（读项目、自动建默认小队），再出击：</p>
+              <button class="copy copyline" type="button" data-copy="alma legion init"><span class="copy-label">alma legion init</span></button>
+              <button class="copy copyline" type="button" data-copy="alma legion deploy &quot;把支付模块抽成独立包并保持测试全绿&quot;"><span class="copy-label">alma legion deploy "把支付模块抽成独立包并保持测试全绿"</span></button>
+            </li>
+            <li>
+              <p>按它打印的作战命令往下走：侦察 → 计划 → 一轮一轮 → 合流。<code>alma legion watch</code> 随时看战况。</p>
+            </li>
+            <li>
+              <p>打完复盘 —— 跑 objectives，全绿才算赢：</p>
+              <button class="copy copyline" type="button" data-copy="alma legion debrief"><span class="copy-label">alma legion debrief</span></button>
+            </li>
+          </ol>
+          <p class="scenario-outro">打不下去别硬撑，写清楚原因收兵，教训会留在队伍身上。</p>
+        </li>
+
+        <li class="card scenario reveal" data-keywords="场景 三件小事 一起办 并行 同时 看板 多张卡">
+          <p class="mono-tag">场景 04</p>
+          <h3>三件小事一起办</h3>
+          <p class="when"><span class="when-k">什么时候用</span>三个互不相干的小活，一件件等太慢，一起开又不放心。</p>
+          <ol class="scenario-steps">
+            <li>
+              <p>要么一句话全派出去：</p>
+              <button class="copy copyline" type="button" data-copy="这三件事同时去办：修登录超时、给首页加个搜索框、把 README 过一遍"><span class="copy-label">这三件事同时去办：修登录超时、给首页加个搜索框、把 README 过一遍</span></button>
+            </li>
+            <li>
+              <p>要么建一个板，加三张卡（加一张开始一张，所以顺序就是优先级）：</p>
+              <button class="copy copyline" type="button" data-copy="alma board new &quot;今天这三件&quot; --workspace alma"><span class="copy-label">alma board new "今天这三件" --workspace alma</span></button>
+              <button class="copy copyline" type="button" data-copy="alma board add &quot;今天这三件&quot; &quot;修登录超时&quot; --body &quot;测试全绿、改动已提交&quot;"><span class="copy-label">alma board add "今天这三件" "修登录超时" --body "测试全绿、改动已提交"</span></button>
+            </li>
+          </ol>
+          <p class="scenario-outro">想先排好顺序再开跑，就先 <code>alma board set "今天这三件" --parallel 0</code>。</p>
+        </li>
+
+        <li class="card scenario reveal" data-keywords="场景 另一台电脑 别的电脑 computer 远程 Home PC 家里">
+          <p class="mono-tag">场景 05</p>
+          <h3>让另一台电脑帮我干活</h3>
+          <p class="when"><span class="when-k">什么时候用</span>代码在家里那台、或者那台机器有空。</p>
+          <ol class="scenario-steps">
+            <li>
+              <p>先看有哪些电脑能接活：</p>
+              <button class="copy copyline" type="button" data-copy="alma herdr computers"><span class="copy-label">alma herdr computers</span></button>
+            </li>
+            <li>
+              <p>任意 herdr 命令加 <code>--computer</code>，就在那台上干：</p>
+              <button class="copy copyline" type="button" data-copy="alma herdr new --computer &quot;Home PC&quot; --workspace game --title &quot;存档修复&quot; &quot;修掉存档里的坐标偏移，测试过了再提交。&quot;"><span class="copy-label">alma herdr new --computer "Home PC" --workspace game --title "存档修复" "修掉存档里的坐标偏移，测试过了再提交。"</span></button>
+            </li>
+          </ol>
+          <p class="scenario-outro">第一次连要拨号，稍微等一会儿；连不上会告诉你，那就在本机干。</p>
+        </li>
+
+        <li class="card scenario reveal" data-keywords="场景 手机 手机 App 盯进度 回答问题 远程 看会话">
+          <p class="mono-tag">场景 06</p>
+          <h3>手机上盯进度、回问题</h3>
+          <p class="when"><span class="when-k">什么时候用</span>人在外面，活儿在跑 —— 只要它卡住的时候你能答一句。</p>
+          <ol class="scenario-steps">
+            <li>
+              <p>打开手机 App 的 herdr 页，看到的还是那些工作区和会话，跟电脑上一样。</p>
+            </li>
+            <li>
+              <p>哪个会话在等你就点进去，把问题答了（选一个选项，或者填一句）。</p>
+            </li>
+            <li>
+              <p>回头看它停下没：停下了就说明这一段干完了。</p>
+            </li>
+          </ol>
+          <p class="scenario-outro">她也是 Herdr 的客户端 —— 电脑和手机上都能看、能回，不用两台设备都开着。</p>
+        </li>
+
+        <li class="card scenario reveal" data-keywords="场景 终端 跑命令 run read keys pane 测试 pnpm">
+          <p class="mono-tag">场景 07</p>
+          <h3>在会话的终端里跑命令</h3>
+          <p class="when"><span class="when-k">什么时候用</span>想自己确认一下 —— 测试到底过没过、屏幕最后几行写了啥。</p>
+          <ol class="scenario-steps">
+            <li>
+              <p>敲一条命令进去，等它跑完：</p>
+              <button class="copy copyline" type="button" data-copy="alma herdr run --pane &lt;pane&gt; &quot;pnpm test&quot; --wait 20"><span class="copy-label">alma herdr run --pane &lt;pane&gt; "pnpm test" --wait 20</span></button>
+            </li>
+            <li>
+              <p>读屏幕（不是读日志文件，就是那个终端现在显示的东西）：</p>
+              <button class="copy copyline" type="button" data-copy="alma herdr read --pane &lt;pane&gt; --lines 40"><span class="copy-label">alma herdr read --pane &lt;pane&gt; --lines 40</span></button>
+            </li>
+            <li>
+              <p>卡死了就按键：</p>
+              <button class="copy copyline" type="button" data-copy="alma herdr keys --pane &lt;pane&gt; ctrl+c"><span class="copy-label">alma herdr keys --pane &lt;pane&gt; ctrl+c</span></button>
+            </li>
+          </ol>
+          <p class="scenario-outro">这是操作那个 pane 的终端，不是跟 agent 说话 —— 要跟 agent 说得用 <code>send</code>。</p>
+        </li>
+
+        <li class="card scenario reveal" data-keywords="场景 gather 收成卡片 整理 已经在跑 看板 已有会话">
+          <p class="mono-tag">场景 08</p>
+          <h3>把已经在跑的 agent 整理到看板</h3>
+          <p class="when"><span class="when-k">什么时候用</span>几个会话是随手开的，现在想知道「到底几件在跑、各自到哪了」。</p>
+          <ol class="scenario-steps">
+            <li>
+              <p>一句话收编（再跑一次也不会重复）：</p>
+              <button class="copy copyline" type="button" data-copy="alma board gather &quot;我的看板&quot;"><span class="copy-label">alma board gather "我的看板"</span></button>
+            </li>
+            <li>
+              <p>去看板各列对一遍号，顺手把该验收的挪到 done：</p>
+              <button class="copy copyline" type="button" data-copy="alma board show &quot;我的看板&quot;"><span class="copy-label">alma board show "我的看板"</span></button>
+            </li>
+          </ol>
+        </li>
+      </ol>
+    </section>
+
+    <!-- ===================== 07 · 什么时候用哪个 ===================== -->
+    <section class="sec reveal" id="choose" aria-labelledby="h-choose">
+      <p class="kicker">07 / 用什么</p>
+      <h2 class="sec-h" id="h-choose">什么时候用哪个</h2>
+      <p class="lead">都是「让 agent 干活」，差别只在料子：一句闲话、一件正经活、一堆小活、还是打一场大仗。</p>
+
+      <div class="tablewrap">
+        <table class="tabtable">
+          <thead>
+            <tr>
+              <th scope="col">你现在的处境</th>
+              <th scope="col">用哪个</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr data-keywords="用什么 选择 哪个 随口 问 查资料 写几行 聊天 子 agent 直接说">
+              <th scope="row">随口问点东西、查资料、写几行代码</th>
+              <td>直接跟 Alma 聊（或者派个子 agent）</td>
+            </tr>
+            <tr class="is-key" data-keywords="用什么 选择 哪个 正经 仓库活 从头做到提交 herdr new 会话">
+              <th scope="row">一件正经的仓库活，让编程 agent 从头做到提交</th>
+              <td><strong>Herdr 会话</strong><br><button class="copy copyline" type="button" data-copy="alma herdr new"><span class="copy-label">alma herdr new</span></button></td>
+            </tr>
+            <tr data-keywords="用什么 选择 哪个 一堆 小任务 并行 进度 看板 board">
+              <th scope="row">一堆互不相干的小任务、要并行、要一眼看进度</th>
+              <td><strong>看板</strong> —— <a href="#board">04 · 看板</a></td>
+            </tr>
+            <tr data-keywords="用什么 选择 哪个 指挥 协调 多个线程 lead alma lead start">
+              <th scope="row">要这个对话亲自指挥协调多个线程 / 别的 agent</th>
+              <td><strong>Lead</strong><br><button class="copy copyline" type="button" data-copy="alma lead start"><span class="copy-label">alma lead start</span></button></td>
+            </tr>
+            <tr data-keywords="用什么 选择 哪个 swarm 留言板 共享 worker 协作 alma swarm add">
+              <th scope="row">多个 worker 共享留言板协作</th>
+              <td><strong>Swarm</strong><br><button class="copy copyline" type="button" data-copy="alma swarm add &lt;名字&gt; --brief &quot;…&quot;"><span class="copy-label">alma swarm add &lt;名字&gt; --brief "…"</span></button></td>
+            </tr>
+            <tr class="is-key" data-keywords="用什么 选择 哪个 军团 legion 小队 大仗 军衔 战绩 常备">
+              <th scope="row">固定的小队、打大仗、有军衔战绩</th>
+              <td><strong>军团</strong> —— <a href="#legion">05 · 军团</a></td>
+            </tr>
+            <tr data-keywords="用什么 选择 哪个 任务图 plan plan-weave 依赖 review 关卡 长任务">
+              <th scope="row">有依赖关系的长任务图、带 review 关卡</th>
+              <td><strong>任务图 plan</strong><br><button class="copy copyline" type="button" data-copy="alma plan"><span class="copy-label">alma plan</span></button> / <code>plan-weave</code></td>
+            </tr>
+            <tr data-keywords="用什么 选择 哪个 别的电脑 computer 另一台 远程">
+              <th scope="row">在别的电脑上干</th>
+              <td>任意 herdr 命令加 <code>--computer</code><br><button class="copy copyline" type="button" data-copy="alma herdr computers"><span class="copy-label">alma herdr computers</span></button></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ===================== 08 · 坑与边界 ===================== -->
+    <section class="sec reveal" id="notes" aria-labelledby="h-notes">
+      <p class="kicker">08 / 坑与边界</p>
+      <h2 class="sec-h" id="h-notes">坑与边界</h2>
+      <p class="lead">这八条看一遍，能省你半天。</p>
+
+      <ul class="caveat-list">
+        <li class="caveat reveal" data-keywords="坑 边界 信任 文件夹 权限 第一次 确认 trust">
+          <h3>新文件夹第一次会问「信任这个文件夹吗？」</h3>
+          <p>别抢着点 —— 等用户确认了再让它信任。</p>
+        </li>
+
+        <li class="caveat reveal" data-keywords="坑 边界 blocked answer send 拒绝 working 塞不进 状态">
+          <h3><code>blocked</code> 要用 answer，不是 send</h3>
+          <p>卡在选项上的会话得用 <code>answer</code> 回答；<code>send</code> 塞不进任务，会拒绝。<code>working</code> 中的会话也会拒绝 <code>send</code> —— 等它停下再说。</p>
+        </li>
+
+        <li class="caveat reveal" data-keywords="坑 边界 一个任务 一个会话 重复 两遍 别发两遍">
+          <h3>一个任务一个会话</h3>
+          <p>别把同一个任务发两遍 —— 两个 agent 同时改同一份代码，你会收到两份互相打架的改动。</p>
+        </li>
+
+        <li class="caveat reveal" data-keywords="坑 边界 卡 顺序 parallel 0 自动跑 排好 先排好">
+          <h3>卡要先写好、顺序早想好</h3>
+          <p>开了自动跑，加一张就开始一张。想先排好队就用 <code>--parallel 0</code>，排完再打开。</p>
+          <button class="copy copyline" type="button" data-copy="alma board set &lt;板&gt; --parallel 0"><span class="copy-label">alma board set &lt;板&gt; --parallel 0</span></button>
+        </li>
+
+        <li class="caveat reveal" data-keywords="坑 边界 worktree 同时 改同一份代码 文件夹 冲突">
+          <h3>不能同时让多个 agent 改同一份代码</h3>
+          <p>要用 worktree，或者分到不同的文件夹里去干。</p>
+        </li>
+
+        <li class="caveat reveal" data-keywords="坑 边界 agent model 默认 点名 别加">
+          <h3><code>--agent</code>、<code>--model</code> 只在点名时才加</h3>
+          <p>用户说了用哪个才写；没说的话，默认就是默认。</p>
+        </li>
+
+        <li class="caveat reveal" data-keywords="坑 边界 别的电脑 拨号 连不上 本机 远程 computer">
+          <h3>别的电脑第一次连要拨号</h3>
+          <p>等一小会儿；连不上就在本机干，别干等。</p>
+        </li>
+
+        <li class="caveat reveal" data-keywords="坑 边界 任务 自洽 上下文 看不到 对话 写清楚">
+          <h3>任务文字要自洽</h3>
+          <p>那个会话里的 agent 看不到你和 Alma 的对话 —— 该写的背景、验收标准，一行都别省。</p>
+        </li>
+      </ul>
+    </section>
+
+    <footer class="foot">
+      <p class="foot-line">Herdr 是车间，你是那个只说「这个活儿」的人。</p>
+      <p class="foot-keys"><kbd>⌘K</kbd> / <kbd>Ctrl K</kbd> 搜卡片 · <kbd>Esc</kbd> 清空 · <kbd>T</kbd> 换深浅色</p>
+      <p class="foot-links">
+        <a class="foot-top" href="index.html">← 回基础篇</a>
+        <a class="foot-top" href="advanced.html">进阶篇 →</a>
+        <a class="foot-top" href="reference.html">查阅篇 →</a>
+        <a class="foot-top" href="#what">↑ 回到顶部</a>
+      </p>
+      <p class="foot-note">本页是纯静态文件，断网也能看。</p>
+    </footer>
+  </main>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* Alma Herdr 篇 · 交互增强。内容全在 HTML 里，这里只做增强：主题 / 复制 / 关键词过滤 / 滚动联动。 */
+(function () {
+  'use strict';
+
+  var doc = document;
+  var root = doc.documentElement;
+  var reduceMotion = false;
+  try { reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+
+  function slice(list) { return Array.prototype.slice.call(list); }
+
+  /* ---------- 1. theme ---------- */
+  var THEME_KEY = 'alma-guide-theme';
+  var themeBtn = doc.getElementById('theme-btn');
+
+  function syncThemeBtn() {
+    if (!themeBtn) return;
+    var dark = root.getAttribute('data-theme') === 'dark';
+    themeBtn.setAttribute('aria-pressed', dark ? 'true' : 'false');
+    themeBtn.setAttribute('aria-label', dark ? '深色模式：开' : '深色模式：关');
+  }
+  function setTheme(next) {
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem(THEME_KEY, next); } catch (e) {}
+    syncThemeBtn();
+  }
+  syncThemeBtn();
+  if (themeBtn) {
+    themeBtn.addEventListener('click', function () {
+      setTheme(root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+    });
+  }
+
+  /* ---------- 2. platformKbd ---------- */
+  var kbdEl = doc.querySelector('.search-kbd');
+  var isMac = false;
+  try {
+    isMac = /Mac|iPhone|iPad|iPod/i.test((navigator.platform || '') + ' ' + (navigator.userAgent || ''));
+  } catch (e) {}
+  if (kbdEl) kbdEl.textContent = isMac ? '⌘K' : 'Ctrl K';
+
+  /* ---------- 3. copy ---------- */
+  var toastEl = doc.getElementById('toast');
+  var toastTimer = 0;
+
+  function showToast(msg) {
+    if (!toastEl) return;
+    toastEl.textContent = msg;
+    toastEl.classList.add('is-on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.remove('is-on'); }, 2000);
+  }
+  function truncate(text) {
+    return text.length > 24 ? text.slice(0, 24) + '…' : text;
+  }
+
+  function legacyCopy(text) {
+    var ta = null, ok = false;
+    try {
+      ta = doc.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.top = '-1000px';
+      ta.style.left = '-1000px';
+      ta.style.opacity = '0';
+      doc.body.appendChild(ta);
+      ta.select();
+      ta.setSelectionRange(0, ta.value.length);
+      ok = doc.execCommand('copy');
+    } catch (e) { ok = false; }
+    if (ta && ta.parentNode) ta.parentNode.removeChild(ta);
+    return ok;
+  }
+
+  /* navigator.clipboard 在 file:// 下可能不可用，也可能永远不 settle（没有授权时）
+     —— 所以兜底路径必走，并且要给它一个超时，不然点了没反应。
+     单次 settle 守卫：谁先到算谁的，后面的结果直接丢掉。 */
+  function copyText(text, done) {
+    var settled = false;
+    function finish(ok) {
+      if (settled) return;
+      settled = true;
+      done(ok);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      try {
+        var p = navigator.clipboard.writeText(text);
+        if (p && p.then) {
+          p.then(function () { finish(true); }, function () { finish(legacyCopy(text)); });
+          setTimeout(function () { if (!settled) finish(legacyCopy(text)); }, 300);
+          return;
+        }
+      } catch (e) {}
+    }
+    finish(legacyCopy(text));
+  }
+
+  var labelTimers = typeof WeakMap === 'function' ? new WeakMap() : null;
+
+  function flashCopied(el) {
+    var label = el.querySelector('.copy-label');
+    if (label && label.getAttribute('data-raw') === null) {
+      label.setAttribute('data-raw', label.textContent);
+    }
+    el.classList.add('is-copied');
+    if (label) label.textContent = '已复制';
+
+    var finish = function () {
+      el.classList.remove('is-copied');
+      if (label && label.getAttribute('data-raw') !== null) {
+        label.textContent = label.getAttribute('data-raw');
+        label.removeAttribute('data-raw');
+      }
+    };
+    var old = labelTimers ? labelTimers.get(el) : null;
+    if (old) clearTimeout(old);
+    var t = setTimeout(finish, 1200);
+    if (labelTimers) labelTimers.set(el, t); else el.__copyTimer = t;
+  }
+
+  doc.addEventListener('click', function (ev) {
+    var el = ev.target && ev.target.closest ? ev.target.closest('.copy') : null;
+    if (!el) return;
+    var text = el.getAttribute('data-copy') || el.getAttribute('data-phrase') || (el.textContent || '').trim();
+    if (!text) return;
+    copyText(text, function (ok) {
+      if (ok) {
+        flashCopied(el);
+        showToast('已复制：' + truncate(text));
+      } else {
+        showToast('复制没成功，手动选中复制一下');
+      }
+    });
+  });
+
+  /* ---------- 4. 关键词过滤 ---------- */
+  var topbar = doc.getElementById('topbar');
+  var qInput = doc.getElementById('q');
+  var qClear = doc.getElementById('q-clear');
+  var qCount = doc.getElementById('q-count');
+  var qToggle = doc.getElementById('q-toggle');
+  var emptyBox = doc.getElementById('search-empty');
+  var secEls = slice(doc.querySelectorAll('main.doc > .sec'));
+
+  var units = slice(doc.querySelectorAll('[data-keywords]')).map(function (el) {
+    return {
+      el: el,
+      kw: (el.getAttribute('data-keywords') || '').toLowerCase(),
+      wasHidden: false,
+      match: true
+    };
+  });
+
+  /* 每个 section 手里有哪几条可筛条目 —— 全被筛掉就把整节藏起来 */
+  var secUnits = secEls.map(function (sec) {
+    return { el: sec, units: units.filter(function (u) { return sec.contains(u.el); }) };
+  });
+
+  var tocItems = {};
+  slice(doc.querySelectorAll('.toc a[href^="#"]')).forEach(function (a) {
+    var li = a.parentNode;
+    if (li && li.tagName === 'LI') tocItems[a.getAttribute('href').slice(1)] = li;
+  });
+  var chipItems = {};
+  slice(doc.querySelectorAll('.chips-nav a[href^="#"]')).forEach(function (a) {
+    chipItems[a.getAttribute('href').slice(1)] = a;
+  });
+
+  var debTimer = 0;
+
+  function tokens(s) {
+    return String(s || '').toLowerCase().split(/\s+/).filter(function (t) { return t.length > 0; });
+  }
+  function overlayOpen() { return !!topbar && topbar.classList.contains('is-search-open'); }
+
+  function syncClearBtn() {
+    if (!qClear) return;
+    var has = !!qInput && qInput.value.length > 0;
+    qClear.hidden = !(has || overlayOpen());
+  }
+
+  function applyFilter() {
+    var words = tokens(qInput ? qInput.value : '');
+    var filtered = words.length > 0;
+    var total = 0;
+    var i, j;
+
+    /* 先算 —— 一次性读完状态，避免布局抖动 */
+    for (i = 0; i < units.length; i++) {
+      var u = units[i];
+      u.wasHidden = u.el.hidden;
+      var ok = true;
+      for (j = 0; ok && j < words.length; j++) {
+        if (u.kw.indexOf(words[j]) === -1) ok = false;
+      }
+      u.match = ok;
+      if (ok) total++;
+    }
+
+    /* 再画 */
+    for (i = 0; i < units.length; i++) {
+      var c = units[i];
+      c.el.hidden = filtered ? !c.match : false;
+      if (filtered && c.match && c.wasHidden) {
+        c.el.classList.remove('is-hit');
+        void c.el.offsetWidth;
+        c.el.classList.add('is-hit');
+      }
+    }
+
+    /* 整节没有命中就整节藏掉，连同目录和章节 chip */
+    for (i = 0; i < secUnits.length; i++) {
+      var su = secUnits[i];
+      var alive = 0;
+      for (j = 0; j < su.units.length; j++) { if (su.units[j].match) alive++; }
+      var off = filtered && su.units.length > 0 && alive === 0;
+      su.el.hidden = off;
+      var id = su.el.id;
+      if (tocItems[id]) tocItems[id].hidden = off;
+      if (chipItems[id]) chipItems[id].classList.toggle('is-off', off);
+    }
+
+    if (emptyBox) emptyBox.hidden = !(filtered && total === 0);
+    if (qCount) {
+      qCount.textContent = !filtered ? '' : (total === 0 ? '没找到，换个词试试' : ('找到 ' + total + ' 项'));
+    }
+    syncClearBtn();
+  }
+
+  function openSearchOverlay() {
+    if (!topbar) return;
+    topbar.classList.add('is-search-open');
+    syncClearBtn();
+  }
+  function closeSearchOverlay() {
+    if (!topbar || !overlayOpen()) return;
+    topbar.classList.remove('is-search-open');
+    syncClearBtn();
+  }
+
+  if (qInput) {
+    qInput.addEventListener('input', function () {
+      clearTimeout(debTimer);
+      debTimer = setTimeout(applyFilter, 80);
+    });
+    qInput.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape' || ev.key === 'Esc') {
+        ev.preventDefault();
+        if (qInput.value) {
+          qInput.value = '';
+          clearTimeout(debTimer);
+          applyFilter();
+        } else {
+          qInput.blur();
+          closeSearchOverlay();
+        }
+      } else if (ev.key === 'Enter') {
+        clearTimeout(debTimer);
+        applyFilter();
+      }
+    });
+  }
+  if (qClear) {
+    qClear.addEventListener('click', function () {
+      if (qInput && qInput.value) {
+        qInput.value = '';
+        clearTimeout(debTimer);
+        applyFilter();
+        qInput.focus();
+      } else {
+        closeSearchOverlay();
+      }
+    });
+  }
+  if (qToggle) {
+    qToggle.addEventListener('click', function () {
+      openSearchOverlay();
+      if (qInput) qInput.focus();
+    });
+  }
+
+  /* 全站快捷键：⌘K / Ctrl+K 搜、Esc 收起、T 换深浅色（别抢 "/"，Alma 里那是斜杠命令） */
+  doc.addEventListener('keydown', function (ev) {
+    var k = ev.key;
+    if ((ev.metaKey || ev.ctrlKey) && !ev.altKey && (k === 'k' || k === 'K')) {
+      ev.preventDefault();
+      openSearchOverlay();
+      if (qInput) {
+        try { qInput.focus(); qInput.select(); } catch (e) { qInput.focus(); }
+      }
+      return;
+    }
+    if (k === 'Escape' || k === 'Esc') {
+      closeSearchOverlay();
+      return;
+    }
+    if ((k === 't' || k === 'T') && !ev.metaKey && !ev.ctrlKey && !ev.altKey) {
+      var t = ev.target;
+      var tag = t && t.tagName ? String(t.tagName).toLowerCase() : '';
+      if (tag === 'input' || tag === 'textarea' || tag === 'select' || (t && t.isContentEditable)) return;
+      ev.preventDefault();
+      setTheme(root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+    }
+  });
+
+  /* 空状态里的建议词 chip */
+  slice(doc.querySelectorAll('#search-empty [data-suggest]')).forEach(function (b) {
+    b.addEventListener('click', function () {
+      if (!qInput) return;
+      qInput.value = b.getAttribute('data-suggest') || '';
+      clearTimeout(debTimer);
+      applyFilter();
+      try { qInput.focus(); } catch (e) {}
+    });
+  });
+
+  applyFilter();
+
+  /* ---------- 5. scrollspy ---------- */
+  var order = secEls.map(function (s) { return s.id; });
+  var tocLinks = {}, chipLinks = {};
+  slice(doc.querySelectorAll('.toc a[href^="#"]')).forEach(function (a) {
+    tocLinks[a.getAttribute('href').slice(1)] = a;
+  });
+  slice(doc.querySelectorAll('.chips-nav a[href^="#"]')).forEach(function (a) {
+    chipLinks[a.getAttribute('href').slice(1)] = a;
+  });
+  var chipsNav = doc.querySelector('.chips-nav');
+  var currentSec = '';
+
+  function centerChip(chip) {
+    if (!chip || !chipsNav || !chipsNav.offsetParent) return;
+    var cl = chip.offsetLeft;
+    var cr = cl + chip.offsetWidth;
+    var sl = chipsNav.scrollLeft;
+    var sr = sl + chipsNav.clientWidth;
+    if (cl < sl || cr > sr) {
+      var target = Math.max(0, cl - (chipsNav.clientWidth - chip.offsetWidth) / 2);
+      try { chipsNav.scrollTo({ left: target, behavior: reduceMotion ? 'auto' : 'smooth' }); }
+      catch (e) { chipsNav.scrollLeft = target; }
+    }
+  }
+
+  function setActive(id) {
+    if (!id || id === currentSec) return;
+    currentSec = id;
+    order.forEach(function (secId) {
+      var on = secId === id;
+      [tocLinks[secId], chipLinks[secId]].forEach(function (a) {
+        if (!a) return;
+        a.classList.toggle('is-active', on);
+        if (on) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
+      });
+    });
+    centerChip(chipLinks[id]);
+  }
+
+  if ('IntersectionObserver' in window) {
+    var seen = [];
+    var spy = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        var i = seen.indexOf(en.target.id);
+        if (en.isIntersecting) { if (i === -1) seen.push(en.target.id); }
+        else if (i !== -1) { seen.splice(i, 1); }
+      });
+      for (var k = order.length - 1; k >= 0; k--) {
+        if (seen.indexOf(order[k]) !== -1) { setActive(order[k]); break; }
+      }
+    }, { rootMargin: '-84px 0px -70% 0px', threshold: 0 });
+    secEls.forEach(function (s) { spy.observe(s); });
+  }
+
+  /* 目录 / 章节 chip 点击：平滑滚动 + 不污染历史 */
+  slice(doc.querySelectorAll('a[href^="#"]:not(.skip)')).forEach(function (a) {
+    a.addEventListener('click', function (ev) {
+      var href = a.getAttribute('href') || '';
+      if (href.length < 2) return;
+      var target = doc.getElementById(href.slice(1));
+      if (!target) return;
+      ev.preventDefault();
+      try {
+        target.scrollIntoView({ block: 'start', behavior: reduceMotion ? 'auto' : 'smooth' });
+      } catch (e) {
+        try { target.scrollIntoView(true); } catch (e2) {}
+      }
+      try { history.replaceState(null, '', href); } catch (e) {}
+    });
+  });
+
+  /* ---------- 6. reveal ---------- */
+  var revealEls = slice(doc.querySelectorAll('.reveal'));
+  function revealOne(el) {
+    el.classList.add('in');
+    /* 动画跑完（或压根没跑）之后把动画摘掉，保证内容一定看得见 */
+    setTimeout(function () { el.classList.add('is-done'); }, 600);
+  }
+  if (reduceMotion || !('IntersectionObserver' in window)) {
+    revealEls.forEach(revealOne);
+  } else {
+    var rv = new IntersectionObserver(function (entries, obs) {
+      entries.forEach(function (en) {
+        if (!en.isIntersecting) return;
+        revealOne(en.target);
+        obs.unobserve(en.target);
+      });
+    }, { rootMargin: '0px 0px -40px 0px', threshold: 0 });
+    revealEls.forEach(function (el) { rv.observe(el); });
+  }
+
+  /* ---------- 7. misc ---------- */
+  if (topbar) {
+    var scrolled = false;
+    window.addEventListener('scroll', function () {
+      var y = window.pageYOffset || doc.documentElement.scrollTop || 0;
+      var on = y > 8;
+      if (on !== scrolled) { scrolled = on; topbar.classList.toggle('is-scrolled', on); }
+    }, { passive: true });
+  }
+
+  /* 首屏绘制完再把过渡打开，避免深色/浅色"溶"一遍 */
+  var dropNoTransition = function () { root.classList.remove('no-transition'); };
+  try { requestAnimationFrame(dropNoTransition); } catch (e) { dropNoTransition(); }
+})();
+</script>
+</body>
+</html>
