@@ -1,0 +1,2103 @@
+<!doctype html>
+<!--
+  Alma 查阅篇 —— 单文件、自包含、可离线打开。
+  · 用途：给 index.html（基础篇）和 advanced.html（进阶篇）当速查附录：模型与 Provider / 设置分区 / 手机 App /
+    邮件与渠道 / 语音与朗读 / 数据与花费 / 补漏小抄。
+  · 改文案只改 <body> 里的静态 HTML；改配色只改 <style> 顶部 :root 与 html[data-theme="dark"] 两块。
+  · 改搜索命中：每个带 data-keywords 的元素都会被过滤（空格分隔，写用户会说的词）。
+  · 无外链声明：本文件不请求任何网络资源 —— 没有 <script src>、没有 <link rel="stylesheet">、
+    没有 @import、没有 url(http...)、没有图片文件。字体走系统字体栈，图标全是内联 SVG，
+    favicon 是 base64 内联 SVG（避免出现 http 字面量）。断网 / 禁 JS 都能看全。
+-->
+<html lang="zh-CN" data-theme="light" class="no-transition">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Alma 查阅篇</title>
+<meta name="description" content="Alma 查阅篇：模型与 Provider、设置分区速查、手机 App、邮件与渠道、语音与朗读、数据与花费、补漏小抄。">
+<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHJlY3Qgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiByeD0iNiIgZmlsbD0iI0M2NDUyQSIvPjxwYXRoIGQ9Ik05LjUgMjRMMTYgOC41IDIyLjUgMjRNMTIuMiAxOS4yaDcuNiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjRkZGREY4IiBzdHJva2Utd2lkdGg9IjIuNiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PC9zdmc+">
+<script>
+/* 防闪烁：首屏绘制前定好主题，并标记"本页有 JS"（无 JS 时 .reveal 不会把内容藏起来）。 */
+(function () {
+  var d = document.documentElement;
+  d.classList.add('js');
+  var t = null;
+  try { t = localStorage.getItem('alma-guide-theme'); } catch (e) {}
+  if (t !== 'light' && t !== 'dark') {
+    var m = false;
+    try { m = window.matchMedia('(prefers-color-scheme: dark)').matches; } catch (e) {}
+    t = m ? 'dark' : 'light';
+  }
+  d.setAttribute('data-theme', t);
+})();
+</script>
+<style>
+/* ============================================================
+   1. tokens —— 浅色（默认）
+   ============================================================ */
+:root {
+  --paper: #F7F4ED;
+  --surface: #FFFDF8;
+  --ink: #16150F;
+  --ink-soft: #3B382E;
+  --muted: #6E6759;
+  --line: #E2DCCF;
+  --line-strong: #C9C1AE;
+  --accent: #C6452A;
+  --accent-ink: #9A3320;
+  --accent-wash: #F6E4DC;
+  --ok: #2F6B52;
+  --ring: rgba(198, 69, 42, .28);
+  --bar-bg: rgba(247, 244, 237, .88);
+
+  --font-sans: -apple-system, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI",
+               "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", "JetBrains Mono", Menlo,
+               Consolas, "Noto Sans Mono CJK SC", monospace;
+
+  --t-d: clamp(2.125rem, 5.2vw, 3.125rem);
+  --t-h2: clamp(1.5rem, 2.6vw, 2rem);
+  --t-h3: 1.1875rem;
+  --t-lead: clamp(1.0625rem, 1.3vw, 1.125rem);
+  --t-b: 1.0625rem;
+  --t-s: 0.9375rem;
+  --t-c: 0.8125rem;
+  --t-m: 0.75rem;
+  --text-max: 40em;
+
+  --s1: 4px;  --s2: 8px;  --s3: 12px; --s4: 16px; --s5: 24px;
+  --s6: 32px; --s7: 48px; --s8: 64px; --s9: 96px;
+
+  --r1: 4px; --r2: 8px; --r3: 12px; --r4: 18px; --r-full: 999px;
+
+  --dur-1: 140ms; --dur-2: 240ms; --dur-3: 420ms;
+  --ease: cubic-bezier(.22, .68, .24, 1);
+  --sh-1: 0 10px 24px -18px rgba(22, 21, 15, .55);
+  --sh-bar: 0 1px 0 var(--line);
+
+  --shell-max: 1180px;
+  --bar-h: 56px;
+
+  color-scheme: light;
+}
+
+/* ============================================================
+   1b. tokens —— 深色（暖调近黑，不是纯黑也不是蓝黑）
+   ============================================================ */
+html[data-theme="dark"] {
+  --paper: #14140F;
+  --surface: #1C1C16;
+  --ink: #EDEAE0;
+  --ink-soft: #CFCABB;
+  --muted: #A19B87;
+  --line: #2E2E25;
+  --line-strong: #43433A;
+  --accent: #E4694A;
+  --accent-ink: #F0836A;
+  --accent-wash: #2B1C16;
+  --ok: #74B392;
+  --ring: rgba(228, 105, 74, .30);
+  --bar-bg: rgba(20, 20, 15, .88);
+
+  color-scheme: dark;
+}
+
+/* ============================================================
+   2. reset
+   ============================================================ */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; }
+img, svg { max-width: 100%; }
+button, input { font: inherit; color: inherit; }
+h1, h2, h3, h4, p, ul, ol, figure { margin: 0; padding: 0; }
+[hidden] { display: none !important; }
+
+/* ============================================================
+   3. base
+   ============================================================ */
+html {
+  scroll-behavior: smooth;
+  background: var(--paper);
+}
+html.no-transition *, html.no-transition *::before, html.no-transition *::after {
+  transition: none !important;
+  animation: none !important;
+}
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: var(--t-b);
+  line-height: 1.85;
+  transition: background-color 160ms var(--ease), color 160ms var(--ease);
+  -webkit-font-smoothing: antialiased;
+}
+h1 {
+  font-size: var(--t-d);
+  line-height: 1.18;
+  font-weight: 700;
+  text-wrap: pretty;
+}
+h2 {
+  font-size: var(--t-h2);
+  line-height: 1.3;
+  font-weight: 600;
+  text-wrap: pretty;
+}
+h3 { font-size: var(--t-h3); line-height: 1.45; font-weight: 600; }
+h4 { font-size: var(--t-b); line-height: 1.5; font-weight: 600; }
+p { max-width: var(--text-max); text-wrap: pretty; }
+a { color: var(--accent-ink); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+a:hover { color: var(--accent-ink); }
+code, .mono { font-family: var(--font-mono); font-size: calc(var(--t-b) - 1px); line-height: 1.7; }
+code { color: var(--ink); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.skip {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 200;
+}
+.skip:focus {
+  left: var(--s4);
+  top: var(--s2);
+  background: var(--surface);
+  padding: var(--s2) var(--s3);
+  border: 1px solid var(--accent);
+  border-radius: var(--r2);
+}
+
+.kicker {
+  font-family: var(--font-mono);
+  font-size: var(--t-m);
+  line-height: 1.5;
+  font-weight: 500;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--accent-ink);
+  margin-bottom: var(--s3);
+}
+.lead {
+  font-size: var(--t-lead);
+  line-height: 1.85;
+  color: var(--ink-soft);
+  margin-top: var(--s4);
+}
+.sec-h { font-size: var(--t-h2); }
+
+/* ============================================================
+   4. layout
+   ============================================================ */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  height: var(--bar-h);
+  max-width: var(--shell-max);
+  margin-inline: auto;
+  padding-inline: clamp(16px, 4vw, 40px);
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+}
+.topbar::before {
+  content: "";
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--bar-h);
+  background: var(--bar-bg);
+  -webkit-backdrop-filter: blur(10px) saturate(1.1);
+  backdrop-filter: blur(10px) saturate(1.1);
+  border-bottom: 1px solid transparent;
+  z-index: -1;
+  pointer-events: none;
+  transition: border-color var(--dur-1) var(--ease), background-color var(--dur-1) var(--ease);
+}
+.topbar.is-scrolled::before { border-bottom-color: var(--line); }
+
+.brand {
+  flex: 0 0 auto;
+  margin-right: auto;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  min-height: 44px;
+  padding: 8px 0;
+  font-size: var(--t-b);
+  font-weight: 600;
+  color: var(--ink);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.brand:hover { color: var(--ink); }
+.brand-mark { color: var(--accent-ink); font-weight: 700; }
+
+/* 顶栏上的小跳转链接（← 基础篇 / ← 进阶篇） */
+.navlink {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--s2);
+  border-radius: var(--r2);
+  font-size: var(--t-c);
+  line-height: 1.6;
+  color: var(--accent-ink);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color var(--dur-1) var(--ease), color var(--dur-1) var(--ease);
+}
+.navlink:hover { background: var(--accent-wash); text-decoration: underline; }
+
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--r2);
+  background: none;
+  color: var(--ink-soft);
+  cursor: pointer;
+  transition: background-color var(--dur-1) var(--ease), border-color var(--dur-1) var(--ease);
+}
+.icon-btn:hover { border-color: var(--line-strong); background: var(--surface); }
+.icon { display: block; flex: 0 0 auto; }
+
+.theme-btn { position: relative; }
+.theme-btn .icon { position: absolute; transition: opacity var(--dur-1) var(--ease); }
+html[data-theme="light"] .theme-btn .icon-sun { opacity: 0; }
+html[data-theme="light"] .theme-btn .icon-moon { opacity: 1; }
+html[data-theme="dark"] .theme-btn .icon-sun { opacity: 1; }
+html[data-theme="dark"] .theme-btn .icon-moon { opacity: 0; }
+
+.shell {
+  max-width: var(--shell-max);
+  margin-inline: auto;
+  padding-inline: clamp(16px, 4vw, 40px);
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  column-gap: var(--s6);
+  align-items: start;
+}
+.doc { min-width: 0; padding-bottom: var(--s8); }
+
+.sec {
+  padding-block: clamp(56px, 8vw, 104px);
+  max-width: 780px;
+  scroll-margin-top: 84px;
+}
+#settings { max-width: 900px; }
+
+/* 页首（不是章节，不进目录） */
+.page-head {
+  max-width: 780px;
+  padding-block: clamp(48px, 7vw, 88px) clamp(8px, 2vw, 24px);
+  scroll-margin-top: 84px;
+}
+.head-hint {
+  margin-top: var(--s4);
+  font-size: var(--t-c);
+  line-height: 1.7;
+  color: var(--muted);
+}
+
+/* 目录（桌面） */
+.toc { display: none; }
+@media (min-width: 1080px) {
+  .toc {
+    display: block;
+    position: sticky;
+    top: 80px;
+    align-self: start;
+  }
+}
+.toc ol { list-style: none; display: flex; flex-direction: column; gap: 2px; }
+.toc a {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  height: 32px;
+  padding-left: 10px;
+  border-left: 2px solid transparent;
+  border-radius: 0 var(--r1) var(--r1) 0;
+  font-size: var(--t-c);
+  line-height: 1.6;
+  color: var(--muted);
+  text-decoration: none;
+  transition: color var(--dur-1) var(--ease), background-color var(--dur-1) var(--ease), border-color var(--dur-1) var(--ease);
+}
+.toc a:hover { color: var(--ink); }
+.toc a.is-active {
+  color: var(--ink);
+  border-left-color: var(--accent);
+  background: var(--accent-wash);
+}
+.toc-num {
+  font-family: var(--font-mono);
+  font-size: var(--t-m);
+  letter-spacing: .06em;
+  color: var(--muted);
+}
+.toc a.is-active .toc-num { color: var(--accent-ink); }
+
+/* 章节 chips（平板 / 手机） */
+.chips-nav { display: none; }
+@media (max-width: 1079px) {
+  .chips-nav {
+    display: flex;
+    align-items: center;
+    gap: var(--s2);
+    position: sticky;
+    top: var(--bar-h);
+    z-index: 40;
+    margin-inline: calc(-1 * clamp(0px, 4vw, 40px));
+    padding: 6px clamp(16px, 4vw, 40px);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    background: var(--paper);
+    border-bottom: 1px solid var(--line);
+  }
+  .chips-nav::-webkit-scrollbar { display: none; }
+  .sec { scroll-margin-top: 120px; }
+  .page-head { scroll-margin-top: 120px; }
+}
+.sec-chip {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 var(--s3);
+  border: 1px solid var(--line);
+  border-radius: var(--r2);
+  font-size: var(--t-c);
+  color: var(--muted);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color var(--dur-1) var(--ease), border-color var(--dur-1) var(--ease), background-color var(--dur-1) var(--ease);
+}
+.sec-chip .toc-num { color: var(--muted); }
+.sec-chip.is-active {
+  color: var(--ink);
+  border-color: var(--accent);
+  background: var(--accent-wash);
+}
+.sec-chip.is-active .toc-num { color: var(--accent-ink); }
+
+/* ============================================================
+   5. components
+   ============================================================ */
+
+/* ---- 搜索 ---- */
+.search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  flex: 0 1 240px;
+  height: 40px;
+  padding: 0 var(--s2) 0 var(--s3);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r2);
+  color: var(--muted);
+  transition: flex-basis 160ms var(--ease), border-color var(--dur-1) var(--ease), background-color 160ms var(--ease);
+}
+.search:focus-within { flex-basis: 340px; border-color: var(--accent); }
+.search input[type="search"] {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: var(--t-s);
+  color: var(--ink);
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+  border-radius: var(--r1);
+  text-overflow: ellipsis;
+}
+.search input[type="search"]:focus-visible { outline-color: var(--accent); }
+.search input::-webkit-search-cancel-button,
+.search input::-webkit-search-decoration { -webkit-appearance: none; appearance: none; }
+.search input::placeholder { color: var(--muted); opacity: 1; }
+.search-kbd {
+  flex: 0 0 auto;
+  font-family: var(--font-mono);
+  font-size: var(--t-m);
+  line-height: 1.5;
+  padding: 2px 6px;
+  border: 1px solid var(--accent);
+  border-radius: var(--r1);
+  color: var(--accent-ink);
+  background: none;
+  white-space: nowrap;
+}
+.search .icon-btn { width: 32px; height: 32px; border: 0; }
+.search-tip,
+.search-count {
+  position: absolute;
+  top: calc(100% + 4px);
+  font-size: var(--t-c);
+  line-height: 1.6;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.search-tip { left: 2px; opacity: 0; visibility: hidden; transition: opacity var(--dur-1) var(--ease); pointer-events: none; }
+.search:focus-within .search-tip { opacity: 1; visibility: visible; }
+.search-count { right: 2px; color: var(--accent-ink); }
+
+.q-toggle { display: none; }
+@media (max-width: 900px) {
+  .search { display: none; }
+  .q-toggle { display: inline-flex; }
+  .topbar.is-search-open .search {
+    display: flex;
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: var(--bar-h);
+    flex-basis: auto;
+    padding: 0 clamp(16px, 4vw, 40px);
+    border: 0;
+    border-radius: 0;
+    background: var(--paper);
+    z-index: 2;
+  }
+  .topbar.is-search-open .search { gap: var(--s3); }
+  .topbar.is-search-open .brand,
+  .topbar.is-search-open .navlink,
+  .topbar.is-search-open .q-toggle,
+  .topbar.is-search-open .theme-btn { visibility: hidden; }
+}
+
+/* ---- 卡片 ---- */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r2);
+  padding: 20px;
+  transition: transform var(--dur-1) var(--ease),
+              border-color var(--dur-1) var(--ease),
+              box-shadow var(--dur-1) var(--ease),
+              background-color 160ms var(--ease);
+}
+.card:hover {
+  transform: translateY(-2px);
+  border-color: var(--line-strong);
+  box-shadow: var(--sh-1);
+}
+
+/* ---- 知识卡（这一页的主要卡片形态） ---- */
+.feat-card h3 { margin-bottom: var(--s2); }
+.feat-card p { font-size: var(--t-s); line-height: 1.7; color: var(--ink-soft); max-width: none; }
+.feat-card p + p { margin-top: var(--s2); }
+.feat-card strong { color: var(--ink); }
+.feat-card code { font-weight: 600; }
+.feat-card .side-note { color: var(--muted); font-size: var(--t-c); }
+
+/* ---- 卡片里的小标签 ---- */
+.mono-tag {
+  font-family: var(--font-mono);
+  font-size: var(--t-m);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--accent-ink);
+}
+.mini-tag {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: var(--t-m);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--accent-ink);
+  margin-bottom: var(--s1);
+}
+
+/* ---- 卡片竖排 / 两栏 ---- */
+.stack {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: var(--s6);
+}
+.two-col {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: var(--s6);
+}
+
+/* ---- 可复制 ---- */
+.copy { cursor: copy; }
+.copyline {
+  display: inline-block;
+  max-width: 100%;
+  padding: 5px 2px 6px;
+  border: 0;
+  border-bottom: 1px dashed var(--line-strong);
+  border-radius: 0;
+  background: none;
+  font-family: var(--font-mono);
+  font-size: calc(var(--t-b) - 1px);
+  line-height: 1.7;
+  text-align: left;
+  color: var(--ink);
+  overflow-wrap: break-word;
+  transition: border-color var(--dur-1) var(--ease), background-color var(--dur-1) var(--ease), color var(--dur-1) var(--ease);
+}
+.copyline:hover { border-bottom-style: solid; border-bottom-color: var(--accent); }
+.copyline.is-copied,
+.copy.is-copied {
+  border-bottom-color: var(--ok);
+  background: var(--accent-wash);
+  color: var(--ok);
+}
+
+/* ---- callout ---- */
+.note {
+  border-left: 2px solid var(--accent);
+  padding-left: var(--s4);
+  margin: var(--s5) 0;
+  color: var(--ink-soft);
+}
+.note strong { color: var(--ink); }
+
+/* ---- 坑 / 边界 ---- */
+.caveat-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s5);
+  margin-top: var(--s6);
+}
+.caveat {
+  border-left: 2px solid var(--accent);
+  padding-left: var(--s4);
+}
+.caveat h3 { font-size: var(--t-b); margin-bottom: var(--s1); }
+.caveat p { font-size: var(--t-s); line-height: 1.7; color: var(--ink-soft); max-width: none; }
+
+/* ---- 小 chip 列表（渠道名、动作名） ---- */
+.tagchips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  list-style: none;
+  margin-top: var(--s3);
+}
+.tagchips li {
+  font-size: var(--t-c);
+  line-height: 1.6;
+  padding: 4px var(--s2);
+  border: 1px solid var(--line);
+  border-radius: var(--r1);
+  color: var(--ink-soft);
+}
+.tagchips code { font-size: var(--t-c); }
+
+/* ---- 设置分区速查表 ---- */
+.setgroups { margin-top: var(--s6); }
+.setgroup { margin-top: var(--s6); }
+.setgroup:first-child { margin-top: 0; }
+.setgtitle {
+  font-size: var(--t-b);
+  padding-bottom: var(--s2);
+  border-bottom: 1px solid var(--line-strong);
+}
+.setlist { list-style: none; }
+.setrow {
+  display: grid;
+  grid-template-columns: minmax(0, 190px) minmax(0, 1fr);
+  gap: var(--s4);
+  align-items: baseline;
+  padding: var(--s3) 0;
+  border-bottom: 1px solid var(--line);
+}
+.setname { max-width: none; font-size: var(--t-s); line-height: 1.7; }
+.setname code { font-weight: 600; }
+.setcn {
+  display: inline-block;
+  margin-left: 4px;
+  font-size: var(--t-c);
+  color: var(--muted);
+}
+.setdesc { font-size: var(--t-s); line-height: 1.7; color: var(--ink-soft); max-width: none; }
+
+/* ---- 快捷键表 ---- */
+.keygroups {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s6);
+  margin-top: var(--s6);
+}
+.keygroup > h3 { font-size: var(--t-b); margin-bottom: var(--s2); }
+.keylist { list-style: none; border-top: 1px solid var(--line); }
+.keyrow {
+  display: grid;
+  grid-template-columns: minmax(0, 240px) minmax(0, 1fr);
+  gap: var(--s4);
+  align-items: baseline;
+  padding: var(--s3) 0;
+  border-bottom: 1px solid var(--line);
+}
+.keycombo { max-width: none; }
+.keydesc { font-size: var(--t-s); line-height: 1.7; color: var(--ink-soft); max-width: none; }
+
+/* ---- 命令行表 ---- */
+.clitable { display: flex; flex-direction: column; margin-top: var(--s4); }
+.cli-head {
+  margin-top: var(--s5);
+  font-size: var(--t-b);
+  border-top: 1px solid var(--line);
+  padding-top: var(--s4);
+}
+.clitable > .cli-head:first-child { margin-top: 0; border-top: 0; padding-top: 0; }
+.cli-row {
+  display: grid;
+  grid-template-columns: minmax(0, 320px) 1fr;
+  gap: var(--s4);
+  align-items: baseline;
+  padding: var(--s3) 0;
+  border-bottom: 1px solid var(--line);
+}
+.cli-row:last-child { border-bottom: 0; }
+.cli-desc { font-size: var(--t-s); color: var(--ink-soft); max-width: none; }
+.cli-row .copyline { justify-self: start; }
+.cli-outro { margin-top: var(--s5); font-size: var(--t-c); color: var(--muted); }
+
+/* ---- 空状态 ---- */
+.empty {
+  margin: var(--s5) 0;
+  padding: var(--s5);
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--r2);
+  color: var(--ink-soft);
+  max-width: 780px;
+}
+.empty .chips { margin-top: var(--s3); }
+.chips { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.chip {
+  min-height: 44px;
+  padding: 0 var(--s4);
+  border: 1px solid var(--line);
+  border-radius: var(--r2);
+  background: none;
+  font-size: var(--t-s);
+  color: var(--ink-soft);
+  cursor: pointer;
+  transition: background-color var(--dur-1) var(--ease), border-color var(--dur-1) var(--ease), color var(--dur-1) var(--ease);
+}
+.chip:hover { border-color: var(--line-strong); }
+
+/* ---- toast ---- */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: var(--s5);
+  z-index: 100;
+  max-width: calc(100vw - 32px);
+  padding: var(--s3) var(--s4);
+  border-radius: var(--r2);
+  background: var(--ink);
+  color: var(--paper);
+  font-size: var(--t-s);
+  line-height: 1.6;
+  box-shadow: var(--sh-1);
+  opacity: 0;
+  transform: translate(-50%, 6px);
+  pointer-events: none;
+  transition: opacity var(--dur-2) var(--ease), transform 180ms var(--ease);
+}
+.toast.is-on { opacity: 1; transform: translate(-50%, 0); }
+
+/* ---- kbd ---- */
+kbd {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: var(--t-m);
+  line-height: 1.5;
+  padding: 2px 6px;
+  border: 1px solid var(--accent);
+  border-radius: var(--r1);
+  color: var(--accent-ink);
+  background: none;
+  white-space: nowrap;
+}
+
+/* ---- 页脚 ---- */
+.foot {
+  margin-top: var(--s7);
+  padding-top: var(--s6);
+  border-top: 1px solid var(--line);
+  max-width: 780px;
+}
+.foot-line { font-size: var(--t-b); color: var(--ink); }
+.foot-keys {
+  margin-top: var(--s4);
+  font-family: var(--font-mono);
+  font-size: var(--t-c);
+  line-height: 2;
+  color: var(--muted);
+}
+.foot-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2) var(--s5);
+  margin-top: var(--s4);
+}
+.foot-top { display: inline-flex; align-items: center; min-height: 44px; font-size: var(--t-s); }
+.foot-note { font-size: var(--t-m); color: var(--muted); margin-top: var(--s2); }
+
+/* ============================================================
+   6. motion
+   ============================================================ */
+@keyframes cardIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes revealIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+/* 只有 JS 在跑的时候才藏内容 —— 禁 JS 时页面依然完整可读 */
+.js .reveal { opacity: 0; }
+.js .reveal.in {
+  opacity: 1;
+  animation: revealIn var(--dur-2) var(--ease) backwards;
+  animation-delay: var(--i, 0ms);
+}
+.js .reveal.in.is-done { animation: none; }
+.stack > *:nth-child(1),
+.two-col > *:nth-child(1),
+.keygroups > *:nth-child(1),
+.tagchips > *:nth-child(1) { --i: 0ms; }
+.stack > *:nth-child(2),
+.two-col > *:nth-child(2),
+.keygroups > *:nth-child(2),
+.tagchips > *:nth-child(2) { --i: 40ms; }
+.stack > *:nth-child(3),
+.two-col > *:nth-child(3),
+.keygroups > *:nth-child(3),
+.tagchips > *:nth-child(3) { --i: 80ms; }
+.stack > *:nth-child(4),
+.two-col > *:nth-child(4),
+.keygroups > *:nth-child(4),
+.tagchips > *:nth-child(4) { --i: 120ms; }
+.stack > *:nth-child(5),
+.two-col > *:nth-child(5),
+.tagchips > *:nth-child(5) { --i: 160ms; }
+.stack > *:nth-child(n+6),
+.two-col > *:nth-child(n+6),
+.tagchips > *:nth-child(n+6) { --i: 200ms; }
+[data-keywords].is-hit { animation: cardIn 180ms var(--ease); }
+
+/* ============================================================
+   7. media / print
+   ============================================================ */
+@media (max-width: 900px) {
+  .shell { grid-template-columns: minmax(0, 1fr); column-gap: 0; }
+}
+@media (max-width: 760px) {
+  .two-col { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+  :root { --t-b: 1rem; }
+  .card { padding: 16px; }
+  .setrow { grid-template-columns: minmax(0, 1fr); gap: var(--s1); }
+  .keyrow { grid-template-columns: minmax(0, 1fr); gap: var(--s1); }
+  .cli-row { grid-template-columns: minmax(0, 1fr); gap: var(--s1); }
+  .navlink { padding: 0 4px; }
+  .brand { font-size: var(--t-s); }
+}
+@media (max-width: 620px) {
+  /* 窄屏顶栏只留站名 + 两个图标按钮：跳页入口收到页脚，免得把顶栏挤爆 */
+  .navlink { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+  .js .reveal { opacity: 1 !important; }
+}
+
+@media print {
+  .topbar, .toc, .chips-nav, .search, .icon-btn, .toast, .skip { display: none !important; }
+  .card, .cli-row, .setrow, .keyrow, .caveat { break-inside: avoid; }
+  .js .reveal { opacity: 1 !important; animation: none !important; }
+  body { background: #fff; color: #000; }
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#intro">跳到正文</a>
+
+<header class="topbar" id="topbar">
+  <a class="brand" href="#intro"><span class="brand-mark">Alma</span> 查阅篇</a>
+  <a class="navlink" href="index.html">← 基础篇</a>
+  <a class="navlink" href="advanced.html">← 进阶篇</a>
+
+  <div class="search" role="search">
+    <svg class="icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>
+    <input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="搜设置，比如「Token」「代理」「TTS」" aria-label="按关键词筛内容">
+    <kbd class="search-kbd">⌘K</kbd>
+    <button id="q-clear" class="icon-btn" type="button" hidden aria-label="清空搜索">
+      <svg class="icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+    <p id="q-count" class="search-count" role="status" aria-live="polite"></p>
+    <p id="q-tip" class="search-tip">只筛带关键词的条目。剩下的直接往下翻。</p>
+  </div>
+
+  <button id="q-toggle" class="icon-btn q-toggle" type="button" aria-label="打开搜索">
+    <svg class="icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>
+  </button>
+
+  <button id="theme-btn" class="icon-btn theme-btn" type="button" aria-pressed="false" aria-label="深色模式：关">
+    <svg class="icon icon-sun" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"/></svg>
+    <svg class="icon icon-moon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.6A8.6 8.6 0 1 1 9.4 3.5a7 7 0 0 0 11.1 11.1z"/></svg>
+  </button>
+</header>
+
+<div class="shell">
+  <nav class="toc" aria-label="目录">
+    <ol>
+      <li><a href="#models"><span class="toc-num">01</span>模型与 Provider</a></li>
+      <li><a href="#settings"><span class="toc-num">02</span>设置分区</a></li>
+      <li><a href="#mobile"><span class="toc-num">03</span>手机 App</a></li>
+      <li><a href="#channels"><span class="toc-num">04</span>邮件与渠道</a></li>
+      <li><a href="#voice"><span class="toc-num">05</span>语音与朗读</a></li>
+      <li><a href="#data"><span class="toc-num">06</span>数据与备份</a></li>
+      <li><a href="#misc"><span class="toc-num">07</span>补漏小抄</a></li>
+    </ol>
+  </nav>
+
+  <main class="doc">
+    <nav class="chips-nav" aria-label="章节">
+      <a class="sec-chip" href="#models"><span class="toc-num">01</span>模型与 Provider</a>
+      <a class="sec-chip" href="#settings"><span class="toc-num">02</span>设置分区</a>
+      <a class="sec-chip" href="#mobile"><span class="toc-num">03</span>手机 App</a>
+      <a class="sec-chip" href="#channels"><span class="toc-num">04</span>邮件与渠道</a>
+      <a class="sec-chip" href="#voice"><span class="toc-num">05</span>语音与朗读</a>
+      <a class="sec-chip" href="#data"><span class="toc-num">06</span>数据与备份</a>
+      <a class="sec-chip" href="#misc"><span class="toc-num">07</span>补漏小抄</a>
+    </nav>
+
+    <header class="page-head reveal" id="intro">
+      <p class="kicker">Alma 查阅篇</p>
+      <h1 id="h-intro">查得到，就算会用了。</h1>
+      <p class="lead">设置、模型、渠道、手机端 —— 前两页没讲完的都在这儿。</p>
+      <p class="head-hint">带虚线的东西点一下就复制。顶栏那个框能按关键词筛内容。</p>
+    </header>
+
+    <div class="empty" id="search-empty" hidden>
+      <p>没找到。试试：</p>
+      <div class="chips" role="group" aria-label="搜索建议">
+        <button class="chip" type="button" data-suggest="模型">模型</button>
+        <button class="chip" type="button" data-suggest="Token">Token</button>
+        <button class="chip" type="button" data-suggest="手机">手机</button>
+        <button class="chip" type="button" data-suggest="邮件">邮件</button>
+        <button class="chip" type="button" data-suggest="TTS">TTS</button>
+      </div>
+    </div>
+
+    <!-- ===================== 01 · 模型与 Provider ===================== -->
+    <section class="sec filtgroup reveal" id="models" aria-labelledby="h-models">
+      <p class="kicker">01 / 模型与 Provider</p>
+      <h2 class="sec-h" id="h-models">接自己的模型</h2>
+      <p class="lead">默认那套能用，但你自己的 key 更划算、也能挑模型。入口只有一处：设置 › Providers。</p>
+
+      <ul class="stack">
+        <li class="card feat-card reveal" data-keywords="providers 设置 provider 模型 api key base url openai anthropic google deepseek openrouter azure 订阅 登录 勾选 启用 星标 常用 自己的模型 接模型">
+          <p class="mini-tag">设置 › Providers</p>
+          <h3>加一个 Provider，勾上要用的模型</h3>
+          <p>填 API key 和 base URL（有的只要 key 就行），下面这些类型都认；也可以直接订阅登录。加完勾选启用哪些模型，常用的打个星标。</p>
+          <ul class="tagchips">
+            <li><code>OpenAI</code></li>
+            <li><code>Anthropic</code></li>
+            <li><code>Google</code></li>
+            <li><code>DeepSeek</code></li>
+            <li><code>OpenRouter</code></li>
+            <li><code>Azure</code></li>
+            <li>任意 <code>OpenAI</code> 兼容接口</li>
+            <li>订阅登录</li>
+          </ul>
+        </li>
+
+        <li class="card feat-card reveal" data-keywords="模型覆盖 override 函数调用 tool calling xml 中间件 视觉 vision 推理档位 reasoning 上下文窗口 context 价格 price 请求头 headers 请求体字段 body">
+          <p class="mini-tag">点开单个模型</p>
+          <h3>这一个模型，单独改</h3>
+          <p>全局设置之外，每个模型都能覆盖这七样 —— 比如某个便宜的模型不支持原生工具调用，就把函数调用换成 XML 中间件：</p>
+          <ul class="tagchips">
+            <li>函数调用（原生 <code>tool calling</code> / <code>XML</code> 中间件）</li>
+            <li>视觉</li>
+            <li>推理档位</li>
+            <li>上下文窗口</li>
+            <li>价格</li>
+            <li>自定义请求头</li>
+            <li>额外请求体字段</li>
+          </ul>
+        </li>
+
+        <li class="card feat-card reveal" data-keywords="聊天里 控制 快捷键 选模型 ctrl shift m 推理强度 ctrl shift e switch fast 快速模式 斜杠命令 切换模型 思考">
+          <p class="mini-tag">聊天里</p>
+          <h3>换模型、调推理，不用进设置</h3>
+          <p><kbd>Ctrl + Shift + M</kbd> 选模型，<kbd>Ctrl + Shift + E</kbd> 调推理强度。输入框里还有两个：</p>
+          <p>
+            <button class="copy copyline" type="button" data-copy="/switch"><span class="copy-label">/switch</span></button>
+            换模型；
+            <button class="copy copyline" type="button" data-copy="/fast"><span class="copy-label">/fast</span></button>
+            快速模式。
+          </p>
+        </li>
+
+        <li class="card feat-card reveal" data-keywords="命令行 终端 cli providers provider add delete route models model set key-route api-key base-url models 加模型 删模型 默认模型 分 key">
+          <p class="mini-tag">终端里</p>
+          <h3>加模型、设默认模型</h3>
+          <div class="clitable">
+            <div class="cli-row">
+              <button class="copy copyline" type="button" data-copy="alma providers"><span class="copy-label">alma providers</span></button>
+              <p class="cli-desc">已经配好的 Provider 列表</p>
+            </div>
+            <div class="cli-row">
+              <button class="copy copyline" type="button" data-copy="alma provider add 名字 类型 --api-key ... --base-url ... --models ..."><span class="copy-label">alma provider add 名字 类型 --api-key ... --base-url ... --models ...</span></button>
+              <p class="cli-desc">加一个，名字类型后面跟参数；<code>--key-route</code> 还能按模型分 key</p>
+            </div>
+            <div class="cli-row">
+              <button class="copy copyline" type="button" data-copy="alma provider delete &lt;id&gt;"><span class="copy-label">alma provider delete &lt;id&gt;</span></button>
+              <p class="cli-desc">删掉一个 Provider</p>
+            </div>
+            <div class="cli-row">
+              <button class="copy copyline" type="button" data-copy="alma provider route add &lt;id&gt; &quot;&lt;models&gt;=&lt;key&gt;&quot;"><span class="copy-label">alma provider route add &lt;id&gt; "&lt;models&gt;=&lt;key&gt;"</span></button>
+              <p class="cli-desc">给这个 Provider 里的某几个模型单独配一把 key</p>
+            </div>
+            <div class="cli-row">
+              <button class="copy copyline" type="button" data-copy="alma models"><span class="copy-label">alma models</span></button>
+              <p class="cli-desc">现在所有可用的模型</p>
+            </div>
+            <div class="cli-row">
+              <button class="copy copyline" type="button" data-copy="alma model set &lt;provider:model&gt;"><span class="copy-label">alma model set &lt;provider:model&gt;</span></button>
+              <p class="cli-desc">设默认模型</p>
+            </div>
+          </div>
+        </li>
+
+        <li class="card feat-card reveal" data-keywords="辅助模型 工具模型 tool model 标题 记忆 general 视觉模型 vision 图片生成 image generation 快模型 后台">
+          <p class="mini-tag">后台小活儿</p>
+          <h3>三种辅助模型，分开挑</h3>
+          <p><strong>工具模型</strong>：起标题、写记忆这类后台小事用的快模型，在 设置 › General › Tool Model 里选。</p>
+          <p>另外两个：<strong>视觉模型</strong>（看图），<strong>图片生成模型</strong>（设置 › Image Generation）。</p>
+        </li>
+
+        <li class="card feat-card reveal" data-keywords="设置 chat 温度 最大 token 单轮时长 费用上限 显示 token 用量 自动折叠思考 历史保留 不活跃 线程 done 归档">
+          <p class="mini-tag">设置 › Chat</p>
+          <h3>聊天这摊的手感</h3>
+          <p>温度、最大 token、单轮时长 / 费用上限、显示 token 用量、自动折叠思考、历史保留；不活跃的线程还能自动标 Done 或直接归档。</p>
+          <p class="side-note">怕花钱就先把单轮费用上限设上，撞到就停。</p>
+        </li>
+
+        <li class="card feat-card reveal" data-keywords="token savings rtk 压缩 省了多少 省钱 设置 web search 搜索 提供方 provider">
+          <p class="mini-tag">省了多少 · 搜什么</p>
+          <h3>Token Savings 和 Web Search</h3>
+          <p>设置 › <strong>Token Savings</strong> 看 RTK 压缩帮你省了多少。设置 › <strong>Web Search</strong> 选搜索提供方 —— 换一家说法不一样，就让对应的来。</p>
+        </li>
+
+        <li class="card feat-card reveal" data-keywords="用量 usage ctrl u 花费 钱 费用 config 配置 list get set 命令行 读写 设置">
+          <p class="mini-tag">花了多少 · 设置也能命令行改</p>
+          <h3>用量和设置，命令行都能问</h3>
+          <p><kbd>Ctrl + U</kbd> 打开用量页。命令行这边：</p>
+          <div class="clitable">
+            <div class="cli-row">
+              <button class="copy copyline" type="button" data-copy="alma usage --since 7d --by model"><span class="copy-label">alma usage --since 7d --by model</span></button>
+              <p class="cli-desc">最近 7 天，按模型看花了多少</p>
+            </div>
+            <div class="cli-row">
+              <button class="copy copyline" type="button" data-copy="alma config list"><span class="copy-label">alma config list</span></button>
+              <p class="cli-desc">所有设置一次看完（JSON）</p>
+            </div>
+            <div class="cli-row">
+              <button class="copy copyline" type="button" data-copy="alma config get &lt;path&gt;"><span class="copy-label">alma config get &lt;path&gt;</span></button>
+              <p class="cli-desc">读某一个设置，比如 <code>tts.auto</code></p>
+            </div>
+            <div class="cli-row">
+              <button class="copy copyline" type="button" data-copy="alma config set &lt;path&gt; &lt;value&gt;"><span class="copy-label">alma config set &lt;path&gt; &lt;value&gt;</span></button>
+              <p class="cli-desc">改一个设置</p>
+            </div>
+          </div>
+        </li>
+      </ul>
+    </section>
+
+    <!-- ===================== 02 · 设置分区速查 ===================== -->
+    <section class="sec filtgroup reveal" id="settings" aria-labelledby="h-settings">
+      <p class="kicker">02 / 设置分区速查</p>
+      <h2 class="sec-h" id="h-settings">36 个分区，一表看完</h2>
+      <p class="lead">设置里条目多，但也就这五组。想不起来某项在哪儿，从上往下扫一眼。</p>
+
+      <div class="setgroups">
+
+        <section class="setgroup filtgroup" aria-labelledby="setg-base">
+          <h3 class="setgtitle" id="setg-base">基础</h3>
+          <ul class="setlist">
+            <li class="setrow" data-keywords="General 通用 语言 启动 窗口 quick chat herdr 权限请求 工具模型 视觉模型 翻译 windows shell 日志 隐私 privacy">
+              <p class="setname"><code>General</code> <span class="setcn">通用</span></p>
+              <p class="setdesc">语言、启动、窗口、Quick Chat、Herdr 开关、权限请求方式、工具模型 / 视觉模型、翻译、Windows Shell、日志、隐私。</p>
+            </li>
+            <li class="setrow" data-keywords="Chat 聊天 温度 最大 token 费用上限 单轮时长 显示 token 用量 自动折叠思考 历史保留 自动归档 不活跃 done">
+              <p class="setname"><code>Chat</code> <span class="setcn">聊天</span></p>
+              <p class="setdesc">温度、最大 token、单轮时长 / 费用上限、显示 token 用量、自动折叠思考、历史保留、不活跃线程自动标 Done / 归档。</p>
+            </li>
+            <li class="setrow" data-keywords="User Interface 界面 字体 字号 密度 聊天宽度 回复风格 侧栏宽度 sidebar ui">
+              <p class="setname"><code>User Interface</code> <span class="setcn">界面</span></p>
+              <p class="setdesc">字体字号、密度、聊天宽度、回复风格、侧栏宽度。</p>
+            </li>
+            <li class="setrow" data-keywords="Color Scheme 配色 主题 明暗 深浅 跟随系统 内置主题 自定义主题 create with ai">
+              <p class="setname"><code>Color Scheme</code> <span class="setcn">配色</span></p>
+              <p class="setdesc">明暗 / 跟随系统、内置与自定义主题，还能 Create with AI 做一个。</p>
+            </li>
+            <li class="setrow" data-keywords="Keybindings 快捷键 重绑 改键 热键 keyboard shortcuts">
+              <p class="setname"><code>Keybindings</code> <span class="setcn">快捷键</span></p>
+              <p class="setdesc">全部快捷键都能重绑。</p>
+            </li>
+            <li class="setrow" data-keywords="Network 网络 代理 proxy 超时 重试 user agent ua 网络请求">
+              <p class="setname"><code>Network</code> <span class="setcn">网络</span></p>
+              <p class="setdesc">代理、超时重试、User-Agent。</p>
+            </li>
+            <li class="setrow" data-keywords="About 关于 版本 更新 检查更新 version">
+              <p class="setname"><code>About</code> <span class="setcn">关于</span></p>
+              <p class="setdesc">版本号、检查更新。</p>
+            </li>
+          </ul>
+        </section>
+
+        <section class="setgroup filtgroup" aria-labelledby="setg-conn">
+          <h3 class="setgtitle" id="setg-conn">连接</h3>
+          <ul class="setlist">
+            <li class="setrow" data-keywords="Providers 模型 供应商 api key base url 订阅登录 启用模型 星标 连接">
+              <p class="setname"><code>Providers</code> <span class="setcn">模型供应商</span></p>
+              <p class="setdesc">API key / base URL、订阅登录，勾选启用哪些模型 —— 详见 01。</p>
+            </li>
+            <li class="setrow" data-keywords="Channels 渠道 telegram discord 飞书 lark 钉钉 微信 邮件 email 绑定项目">
+              <p class="setname"><code>Channels</code> <span class="setcn">渠道</span></p>
+              <p class="setdesc">接 Telegram、Discord、飞书 / Lark、钉钉、微信、邮件；一个渠道可以绑定到某个项目。</p>
+            </li>
+            <li class="setrow" data-keywords="Web Search 搜索 搜索提供方 serp 检索 联网">
+              <p class="setname"><code>Web Search</code> <span class="setcn">网页搜索</span></p>
+              <p class="setdesc">选搜索提供方。</p>
+            </li>
+            <li class="setrow" data-keywords="Chrome Relay 浏览器 chrome 扩展 自己开的浏览器 relay">
+              <p class="setname"><code>Chrome Relay</code> <span class="setcn">接管你的 Chrome</span></p>
+              <p class="setdesc">连你自己开着的那个 Chrome（装个扩展），不是另开一个浏览器。</p>
+            </li>
+            <li class="setrow" data-keywords="Remote Access 远程手机 配对 二维码 端到端 加密 中继 端口转发 控制电脑 remote">
+              <p class="setname"><code>Remote Access</code> <span class="setcn">手机连进来</span></p>
+              <p class="setdesc">打开后手机扫二维码配对，走端到端加密中继，不用端口转发。</p>
+            </li>
+            <li class="setrow" data-keywords="Team 团队 队友 共享 项目 会话 协作 主机">
+              <p class="setname"><code>Team</code> <span class="setcn">团队</span></p>
+              <p class="setdesc">和队友共享项目、会话。</p>
+            </li>
+          </ul>
+        </section>
+
+        <section class="setgroup filtgroup" aria-labelledby="setg-cap">
+          <h3 class="setgtitle" id="setg-cap">能力</h3>
+          <ul class="setlist">
+            <li class="setrow" data-keywords="Agents 专家 名册 coder 子代理 后端 subagent">
+              <p class="setname"><code>Agents</code> <span class="setcn">专家名册</span></p>
+              <p class="setdesc">专家名册，还有 <code>coder</code> 子代理用哪个后端。</p>
+            </li>
+            <li class="setrow" data-keywords="Skills 技能 装了哪些 skill">
+              <p class="setname"><code>Skills</code> <span class="setcn">技能</span></p>
+              <p class="setdesc">装了哪些技能。</p>
+            </li>
+            <li class="setrow" data-keywords="Plugins 插件 plugin">
+              <p class="setname"><code>Plugins</code> <span class="setcn">插件</span></p>
+              <p class="setdesc">插件。</p>
+            </li>
+            <li class="setrow" data-keywords="MCP Servers 服务器 外部工具 接入 mcp">
+              <p class="setname"><code>MCP Servers</code> <span class="setcn">外部工具</span></p>
+              <p class="setdesc">把外面的工具接进来。</p>
+            </li>
+            <li class="setrow" data-keywords="Hooks 钩子 生命周期 事件 shell 命令 hook">
+              <p class="setname"><code>Hooks</code> <span class="setcn">钩子</span></p>
+              <p class="setdesc">在生命周期事件上跑 shell 命令。</p>
+            </li>
+            <li class="setrow" data-keywords="Prompts 提示词 自定义 斜杠 模板">
+              <p class="setname"><code>Prompts</code> <span class="setcn">自定义提示词</span></p>
+              <p class="setdesc">自己写提示词存起来，输入框里打 <code>/</code> 就能用。</p>
+            </li>
+            <li class="setrow" data-keywords="Scheduled Tasks 定时任务 cron 计划 定时 scheduled">
+              <p class="setname"><code>Scheduled Tasks</code> <span class="setcn">定时任务</span></p>
+              <p class="setdesc">定时任务：某个时间点、每隔多久、cron 表达式。</p>
+            </li>
+            <li class="setrow" data-keywords="Image Generation 图片生成 画图 生图 模型">
+              <p class="setname"><code>Image Generation</code> <span class="setcn">图片生成</span></p>
+              <p class="setdesc">图片生成用哪个模型。</p>
+            </li>
+            <li class="setrow" data-keywords="Speech 语音 输入 听写 引擎 模型 dictation 说话">
+              <p class="setname"><code>Speech</code> <span class="setcn">语音输入</span></p>
+              <p class="setdesc">听写引擎和模型（<kbd>Ctrl + Shift + V</kbd> 用的就是它）。</p>
+            </li>
+            <li class="setrow" data-keywords="Text to Speech tts 朗读 声音 voice 配音">
+              <p class="setname"><code>Text-to-Speech</code> <span class="setcn">朗读</span></p>
+              <p class="setdesc">朗读用哪个引擎、哪个声音。</p>
+            </li>
+            <li class="setrow" data-keywords="Computer Use 操作电脑 看屏幕 鼠标 键盘 macos">
+              <p class="setname"><code>Computer Use</code> <span class="setcn">操作电脑</span></p>
+              <p class="setdesc">让 Alma 看并操作电脑 —— 目前 macOS 专属，Windows 上用不了。</p>
+            </li>
+            <li class="setrow" data-keywords="Appshots 截图 别的应用 附加 聊天 屏幕 appshot">
+              <p class="setname"><code>Appshots</code> <span class="setcn">截别的应用</span></p>
+              <p class="setdesc">截别的应用给 Alma 看，能直接附到聊天里。</p>
+            </li>
+          </ul>
+        </section>
+
+        <section class="setgroup filtgroup" aria-labelledby="setg-data">
+          <h3 class="setgtitle" id="setg-data">数据</h3>
+          <ul class="setlist">
+            <li class="setrow" data-keywords="Memory 记忆 文件 md soul user memory people 配置目录">
+              <p class="setname"><code>Memory</code> <span class="setcn">记忆</span></p>
+              <p class="setdesc">记忆：几个 Markdown 文件，放在你的配置目录里。</p>
+            </li>
+            <li class="setrow" data-keywords="People 人 档案 身边 合并 telegram discord 飞书 people">
+              <p class="setname"><code>People</code> <span class="setcn">身边的人</span></p>
+              <p class="setdesc">同一个人跨渠道合并成一份档案。</p>
+            </li>
+            <li class="setrow" data-keywords="Activity Recorder 活动 记录 屏幕 ocr 日志 activity recorder">
+              <p class="setname"><code>Activity Recorder</code> <span class="setcn">活动记录</span></p>
+              <p class="setdesc">屏幕活动记录，能出日志。</p>
+            </li>
+            <li class="setrow" data-keywords="Secrets 密钥 秘钥 密码 存放 key secret 凭证">
+              <p class="setname"><code>Secrets</code> <span class="setcn">密钥</span></p>
+              <p class="setdesc">密钥存哪儿。</p>
+            </li>
+            <li class="setrow" data-keywords="Token Savings 压缩 rtk 省了多少 省钱 token savings">
+              <p class="setname"><code>Token Savings</code> <span class="setcn">省了多少</span></p>
+              <p class="setdesc">RTK 压缩帮你省了多少 token。</p>
+            </li>
+            <li class="setrow" data-keywords="Data 数据 存储位置 自动备份 云同步 实验 导出 导入 回收数据库空间 backup export import">
+              <p class="setname"><code>Data</code> <span class="setcn">数据</span></p>
+              <p class="setdesc">存储位置、自动备份、云同步（实验性）、导出 / 导入、回收数据库空间。</p>
+            </li>
+            <li class="setrow" data-keywords="Usage 用量 花费 钱 费用 消耗 usage">
+              <p class="setname"><code>Usage</code> <span class="setcn">用量</span></p>
+              <p class="setdesc">用量和花费（<kbd>Ctrl + U</kbd> 直接打开）。</p>
+            </li>
+          </ul>
+        </section>
+
+        <section class="setgroup filtgroup" aria-labelledby="setg-proj">
+          <h3 class="setgtitle" id="setg-proj">项目与权限</h3>
+          <ul class="setlist">
+            <li class="setrow" data-keywords="Projects 项目 文件夹 project">
+              <p class="setname"><code>Projects</code> <span class="setcn">项目</span></p>
+              <p class="setdesc">项目清单。</p>
+            </li>
+            <li class="setrow" data-keywords="Git 提交信息 commit message 语言 git">
+              <p class="setname"><code>Git</code> <span class="setcn">提交信息</span></p>
+              <p class="setdesc">提交信息生成，用哪种语言写。</p>
+            </li>
+            <li class="setrow" data-keywords="Personal agent 个人 agent allow ask first never 规则 权限 拦截">
+              <p class="setname"><code>Personal agent</code> <span class="setcn">个人 agent</span></p>
+              <p class="setdesc">个人 agent 的 Allow / Ask first / Never 规则。</p>
+            </li>
+            <li class="setrow" data-keywords="Permissions 权限 系统权限 系统设置 授权 permission">
+              <p class="setname"><code>Permissions</code> <span class="setcn">系统权限</span></p>
+              <p class="setdesc">系统权限。</p>
+            </li>
+          </ul>
+          <p class="note">Secrets 也归这一组管 —— 就在上面「数据」那一节里。</p>
+        </section>
+      </div>
+
+      <p class="cli-outro">设置窗口顶部有个搜索框，输入分区名就筛出来。</p>
+    </section>
+
+    <!-- ===================== 03 · 手机 App ===================== -->
+    <section class="sec filtgroup reveal" id="mobile" aria-labelledby="h-mobile">
+      <p class="kicker">03 / 手机 App</p>
+      <h2 class="sec-h" id="h-mobile">手机是电脑的遥控器</h2>
+      <p class="lead">聊天、模型、agent 全都还在这台电脑上跑，手机只是看着和指挥它。iOS / Android 都能装，扫码即用。</p>
+
+      <ul class="stack">
+        <li class="card feat-card reveal" data-keywords="手机 配对 remote access 二维码 qr 扫码 局域网 端到端 加密 中继 端口转发 切换电脑 ios android">
+          <p class="mini-tag">配对</p>
+          <h3>电脑上开一下，手机扫一下</h3>
+          <p>电脑里的 设置 › Remote Access 打开，手机上扫那个二维码就成。能走局域网就走局域网，走不通就走端到端加密中继 —— 不用你去搞端口转发。</p>
+          <p>一次显示一台电脑；配了多台，在聊天列表标题那儿切换。</p>
+        </li>
+
+        <li class="card feat-card reveal" data-keywords="聊天列表 长按 重命名 rename mark as read copy reference later delete 项目分组 排序 reorder new chat filter chats">
+          <p class="mini-tag">聊天列表</p>
+          <h3>按项目分组，长按出菜单</h3>
+          <p>对话按项目分组。长按（iOS）/ 长按或滑动（Android）一条对话：Rename / Mark as Read / Copy Reference / Later / Delete。</p>
+          <p>项目自己的菜单：New Chat / Reorder Projects / New Project / Filter Chats。</p>
+        </li>
+
+        <li class="card feat-card reveal" data-keywords="herdr 编程代理 终端 回复 改过的文件 输入框 open at launch claude codex">
+          <p class="mini-tag">herdr 页</p>
+          <h3>电脑上跑着的编程 agent，手机上也能插话</h3>
+          <p>终端、回复、改过的文件都在，还有一个回复输入框。手机设置里「Open at Launch」可以设成打开就进 herdr。</p>
+        </li>
+
+        <li class="card feat-card reveal" data-keywords="control computer 控制电脑 远程屏幕 鼠标 键盘 终端 远程">
+          <p class="mini-tag">Control Computer</p>
+          <h3>远程看电脑屏幕</h3>
+          <p>有鼠标模式和键盘模式，终端也在里面 —— 电脑不在跟前也能点。</p>
+        </li>
+
+        <li class="card feat-card reveal" data-keywords="手机设置 connection notifications open at launch appearance live translation terminal voice advanced about 自更新 android 翻译 动效">
+          <p class="mini-tag">手机设置</p>
+          <h3>手机那边自己的设置</h3>
+          <ul class="setlist">
+            <li class="setrow">
+              <p class="setname"><code>Connection</code></p>
+              <p class="setdesc">主机、端到端 / 仅传输加密、Forget This Device、Add a Device</p>
+            </li>
+            <li class="setrow">
+              <p class="setname"><code>Notifications</code></p>
+              <p class="setdesc">通知</p>
+            </li>
+            <li class="setrow">
+              <p class="setname"><code>Open at Launch</code></p>
+              <p class="setdesc">打开就进 Alma 还是 herdr</p>
+            </li>
+            <li class="setrow">
+              <p class="setname"><code>Appearance</code></p>
+              <p class="setdesc">主题、字号、动效</p>
+            </li>
+            <li class="setrow">
+              <p class="setname"><code>Live translation</code></p>
+              <p class="setdesc">翻译 agent 的回复</p>
+            </li>
+            <li class="setrow">
+              <p class="setname"><code>Terminal</code></p>
+              <p class="setdesc">字体、配色、整行输入</p>
+            </li>
+            <li class="setrow">
+              <p class="setname"><code>Voice</code></p>
+              <p class="setdesc">听写引擎、朗读回复、用手机自己的声音</p>
+            </li>
+            <li class="setrow">
+              <p class="setname"><code>Advanced</code></p>
+              <p class="setdesc">Quick Phrases、远程屏选项、连接线路</p>
+            </li>
+            <li class="setrow">
+              <p class="setname"><code>About</code></p>
+              <p class="setdesc">版本、可用模型、连接日志；Android 还能自更新</p>
+            </li>
+          </ul>
+        </li>
+      </ul>
+    </section>
+
+    <!-- ===================== 04 · 邮件与渠道 ===================== -->
+    <section class="sec filtgroup reveal" id="channels" aria-labelledby="h-channels">
+      <p class="kicker">04 / 邮件与渠道</p>
+      <h2 class="sec-h" id="h-channels">邮件是原料仓，渠道是门口</h2>
+      <p class="lead">收进来的信都在邮件里等着处理；渠道是你在别的 App 里叫它干活的路子。</p>
+
+      <ul class="stack">
+        <li class="card feat-card reveal" data-keywords="邮件 email mail 原料仓 收件箱 channels 账号 草稿 发信 附件 inbox">
+          <p class="mini-tag">设置 › Channels › Email</p>
+          <h3>邮件：接上账号，信就进原料仓</h3>
+          <p>命令都在终端里，草稿归草稿、发不发你说了算：</p>
+          <div class="clitable">
+            <div class="cli-row">
+              <button class="copy copyline" type="button" data-copy="alma mail accounts"><span class="copy-label">alma mail accounts</span></button>
+              <p class="cli-desc">接了哪些账号、各有多少待处理</p>
+            </div>
+            <div class="cli-row">
+              <button class="copy copyline" type="button" data-copy="alma mail list"><span class="copy-label">alma mail list</span></button>
+              <p class="cli-desc">收件箱（原料仓）</p>
+            </div>
+            <div class="cli-row">
+              <button class="copy copyline" type="button" data-copy="alma mail show &lt;id&gt;"><span class="copy-label">alma mail show &lt;id&gt;</span></button>
+              <p class="cli-desc">看一封信，附件路径也在里面</p>
+            </div>
+            <div class="cli-row">
+              <button class="copy copyline" type="button" data-copy="alma mail draft &lt;id&gt; --to someone@example.com --subject &quot;...&quot; --body-file -"><span class="copy-label">alma mail draft &lt;id&gt; --to someone@example.com --subject "..." --body-file -</span></button>
+              <p class="cli-desc">存一封草稿（<code>--body-file -</code> 从标准输入读正文）</p>
+            </div>
+            <div class="cli-row">
+              <button class="copy copyline" type="button" data-copy="alma mail send &lt;id&gt;"><span class="copy-label">alma mail send &lt;id&gt;</span></button>
+              <p class="cli-desc">把草稿发出去 —— 只有你能确认发</p>
+            </div>
+            <div class="cli-row">
+              <button class="copy copyline" type="button" data-copy="alma mail dismiss &lt;id&gt;"><span class="copy-label">alma mail dismiss &lt;id&gt;</span></button>
+              <p class="cli-desc">搁到一边，不算处理完</p>
+            </div>
+            <div class="cli-row">
+              <button class="copy copyline" type="button" data-copy="alma mail done &lt;id&gt;"><span class="copy-label">alma mail done &lt;id&gt;</span></button>
+              <p class="cli-desc">这封处理完了</p>
+            </div>
+            <div class="cli-row">
+              <button class="copy copyline" type="button" data-copy="alma mail reopen &lt;id&gt;"><span class="copy-label">alma mail reopen &lt;id&gt;</span></button>
+              <p class="cli-desc">重新打开</p>
+            </div>
+            <div class="cli-row">
+              <button class="copy copyline" type="button" data-copy="alma mail check &lt;account-id&gt;"><span class="copy-label">alma mail check &lt;account-id&gt;</span></button>
+              <p class="cli-desc">立刻去收一次信</p>
+            </div>
+          </div>
+        </li>
+
+        <li class="card feat-card reveal" data-keywords="渠道 channels telegram discord 飞书 lark 钉钉 微信 邮件 绑定 项目 群聊 巡检 heartbeat patrol">
+          <p class="mini-tag">设置 › Channels</p>
+          <h3>渠道：在哪儿说话，它就长在哪儿</h3>
+          <p>下面这些都接得上。一个渠道可以绑定到某个项目 —— 从那进来的对话直接落进那个项目。</p>
+          <ul class="tagchips">
+            <li><code>Telegram</code></li>
+            <li><code>Discord</code></li>
+            <li>飞书 / <code>Lark</code></li>
+            <li>钉钉</li>
+            <li>微信</li>
+            <li>邮件</li>
+          </ul>
+          <p>群聊还能被「巡检」—— 没人叫它，它自己看谁在问什么：</p>
+          <p><button class="copy copyline" type="button" data-copy="alma heartbeat patrol"><span class="copy-label">alma heartbeat patrol</span></button></p>
+        </li>
+
+        <li class="card feat-card reveal" data-keywords="chat list history search telegram group list history search send 群聊 聊天记录 翻记录">
+          <p class="mini-tag">Telegram 和群聊</p>
+          <h3>翻聊天，往群里发</h3>
+          <div class="clitable">
+            <div class="cli-head">Telegram 聊天</div>
+            <div class="cli-row">
+              <button class="copy copyline" type="button" data-copy="alma chat list"><span class="copy-label">alma chat list</span></button>
+              <p class="cli-desc">Alma 在哪些聊天里</p>
+            </div>
+            <div class="cli-row">
+              <button class="copy copyline" type="button" data-copy="alma chat history"><span class="copy-label">alma chat history</span></button>
+              <p class="cli-desc">翻聊天记录</p>
+            </div>
+            <div class="cli-row">
+              <button class="copy copyline" type="button" data-copy="alma chat search 关键词"><span class="copy-label">alma chat search 关键词</span></button>
+              <p class="cli-desc">按关键词搜聊天</p>
+            </div>
+            <div class="cli-head">群聊</div>
+            <div class="cli-row">
+              <button class="copy copyline" type="button" data-copy="alma group list"><span class="copy-label">alma group list</span></button>
+              <p class="cli-desc">所在的群</p>
+            </div>
+            <div class="cli-row">
+              <button class="copy copyline" type="button" data-copy="alma group history"><span class="copy-label">alma group history</span></button>
+              <p class="cli-desc">群里说过什么</p>
+            </div>
+            <div class="cli-row">
+              <button class="copy copyline" type="button" data-copy="alma group search 关键词"><span class="copy-label">alma group search 关键词</span></button>
+              <p class="cli-desc">在群里搜</p>
+            </div>
+            <div class="cli-row">
+              <button class="copy copyline" type="button" data-copy="alma group send"><span class="copy-label">alma group send</span></button>
+              <p class="cli-desc">往群里发一条</p>
+            </div>
+          </div>
+        </li>
+
+        <li class="card feat-card reveal" data-keywords="discord servers send dm 飞书 feishu weixin 微信 dm 私信 ignore 忽略名单 黑名单">
+          <p class="mini-tag">Discord · 飞书 · 微信 · 私信</p>
+          <h3>别的门口，一样的用法</h3>
+          <div class="clitable">
+            <div class="cli-row">
+              <button class="copy copyline" type="button" data-copy="alma discord servers"><span class="copy-label">alma discord servers</span></button>
+              <p class="cli-desc">它在哪些 Discord 服务器 / 频道</p>
+            </div>
+            <div class="cli-row">
+              <button class="copy copyline" type="button" data-copy="alma discord send"><span class="copy-label">alma discord send</span></button>
+              <p class="cli-desc">往频道里发</p>
+            </div>
+            <div class="cli-row">
+              <button class="copy copyline" type="button" data-copy="alma discord dm"><span class="copy-label">alma discord dm</span></button>
+              <p class="cli-desc">Discord 私信</p>
+            </div>
+            <div class="cli-row">
+              <button class="copy copyline" type="button" data-copy="alma feishu send &lt;chatId&gt; &quot;...&quot;"><span class="copy-label">alma feishu send &lt;chatId&gt; "..."</span></button>
+              <p class="cli-desc">往飞书的某个会话说一句</p>
+            </div>
+            <div class="cli-row">
+              <button class="copy copyline" type="button" data-copy="alma weixin status"><span class="copy-label">alma weixin status</span></button>
+              <p class="cli-desc">微信现在什么状态</p>
+            </div>
+            <div class="cli-row">
+              <button class="copy copyline" type="button" data-copy="alma weixin send"><span class="copy-label">alma weixin send</span></button>
+              <p class="cli-desc">往微信发</p>
+            </div>
+            <div class="cli-row">
+              <button class="copy copyline" type="button" data-copy="alma dm &lt;userId&gt; &quot;消息&quot;"><span class="copy-label">alma dm &lt;userId&gt; "消息"</span></button>
+              <p class="cli-desc">给某个 Telegram 用户发私信</p>
+            </div>
+            <div class="cli-row">
+              <button class="copy copyline" type="button" data-copy="alma ignore add &lt;userId&gt;"><span class="copy-label">alma ignore add &lt;userId&gt;</span></button>
+              <p class="cli-desc">这个人的消息别理</p>
+            </div>
+            <div class="cli-row">
+              <button class="copy copyline" type="button" data-copy="alma ignore list"><span class="copy-label">alma ignore list</span></button>
+              <p class="cli-desc">现在忽略谁</p>
+            </div>
+            <div class="cli-row">
+              <button class="copy copyline" type="button" data-copy="alma ignore remove &lt;userId&gt;"><span class="copy-label">alma ignore remove &lt;userId&gt;</span></button>
+              <p class="cli-desc">放出来</p>
+            </div>
+          </div>
+        </li>
+
+        <li class="card feat-card reveal" data-keywords="people 人 档案 合并 跨渠道 telegram discord 飞书 记人 身边的人 md">
+          <p class="mini-tag">People</p>
+          <h3>同一个人，只留一份档案</h3>
+          <p>同一个人在 Telegram、Discord、飞书上说了话，也合并成一份。资料就放在 <code>~/.config/alma/people/&lt;名字&gt;.md</code>。</p>
+          <div class="clitable">
+            <div class="cli-row">
+              <button class="copy copyline" type="button" data-copy="alma people list"><span class="copy-label">alma people list</span></button>
+              <p class="cli-desc">记过哪些人</p>
+            </div>
+            <div class="cli-row">
+              <button class="copy copyline" type="button" data-copy="alma people show &lt;名字&gt;"><span class="copy-label">alma people show &lt;名字&gt;</span></button>
+              <p class="cli-desc">看这个人的档案</p>
+            </div>
+            <div class="cli-row">
+              <button class="copy copyline" type="button" data-copy="alma people set &lt;名字&gt; &lt;内容&gt;"><span class="copy-label">alma people set &lt;名字&gt; &lt;内容&gt;</span></button>
+              <p class="cli-desc">整份重写</p>
+            </div>
+            <div class="cli-row">
+              <button class="copy copyline" type="button" data-copy="alma people append &lt;名字&gt; &lt;内容&gt;"><span class="copy-label">alma people append &lt;名字&gt; &lt;内容&gt;</span></button>
+              <p class="cli-desc">往档案后面再加一条</p>
+            </div>
+            <div class="cli-row">
+              <button class="copy copyline" type="button" data-copy="alma people delete &lt;名字&gt;"><span class="copy-label">alma people delete &lt;名字&gt;</span></button>
+              <p class="cli-desc">删掉这个人</p>
+            </div>
+          </div>
+        </li>
+      </ul>
+    </section>
+
+    <!-- ===================== 05 · 语音与朗读 ===================== -->
+    <section class="sec filtgroup reveal" id="voice" aria-labelledby="h-voice">
+      <p class="kicker">05 / 语音与朗读</p>
+      <h2 class="sec-h" id="h-voice">说话进来，念出来</h2>
+      <p class="lead">两个方向：你对着它说（听写），它念给你听（朗读）。引擎都在设置里挑。</p>
+
+      <ul class="stack">
+        <li class="card feat-card reveal" data-keywords="语音输入 听写 speech dictation ctrl shift v 说话 麦 麦克风 speech to text">
+          <p class="mini-tag">语音输入</p>
+          <h3>按一下就开始听</h3>
+          <p><kbd>Ctrl + Shift + V</kbd> 开始，再按一下停。听写引擎和模型在 设置 › Speech 里选。</p>
+        </li>
+
+        <li class="card feat-card reveal" data-keywords="朗读 tts text to speech 声音 voice 念 引擎 配音 wav alma tts setup voices">
+          <p class="mini-tag">朗读（TTS）</p>
+          <h3>它念给你听</h3>
+          <p>先到 设置 › Text-to-Speech 挑一个声音。命令行也能直接生成一个音频文件：</p>
+          <div class="clitable">
+            <div class="cli-row">
+              <button class="copy copyline" type="button" data-copy="alma tts &quot;你好呀&quot; --voice vivian --emotion cheerful --speed 1.0 --output 你好.wav"><span class="copy-label">alma tts "你好呀" --voice vivian --emotion cheerful --speed 1.0 --output 你好.wav</span></button>
+              <p class="cli-desc">指定声音、情绪、语速，写成 wav</p>
+            </div>
+            <div class="cli-row">
+              <button class="copy copyline" type="button" data-copy="alma tts setup"><span class="copy-label">alma tts setup</span></button>
+              <p class="cli-desc">配本地引擎</p>
+            </div>
+            <div class="cli-row">
+              <button class="copy copyline" type="button" data-copy="alma voices"><span class="copy-label">alma voices</span></button>
+              <p class="cli-desc">看有哪些声音可用</p>
+            </div>
+          </div>
+        </li>
+
+        <li class="card feat-card reveal" data-keywords="语音消息 voice 技能 用语音回我 发语音 send-file 音频">
+          <p class="mini-tag">语音消息</p>
+          <h3>说一句「用语音回我」</h3>
+          <p>这就走 <code>voice</code> 技能，它会发一条语音消息过来。</p>
+        </li>
+      </ul>
+    </section>
+
+    <!-- ===================== 06 · 数据、备份与花费 ===================== -->
+    <section class="sec filtgroup reveal" id="data" aria-labelledby="h-data">
+      <p class="kicker">06 / 数据、备份与花费</p>
+      <h2 class="sec-h" id="h-data">东西存在哪，花了多少</h2>
+      <p class="lead">数据都在你自己这台电脑上。要搬走、要备份、要算账，都有现成口子。</p>
+
+      <ul class="stack">
+        <li class="card feat-card reveal" data-keywords="data 数据 存储位置 自动备份 云同步 cloud sync 实验 export data import data 回收数据库空间 数据库 磁盘">
+          <p class="mini-tag">设置 › Data</p>
+          <h3>存在哪、怎么备</h3>
+          <p>数据存储位置、自动备份、Cloud Sync（实验性的）、Export Data / Import Data、回收数据库空间 —— 都在这一页。</p>
+        </li>
+
+        <li class="card feat-card reveal" data-keywords="命令 导出 导入 export import usage 用量 花费 钱 按天 按模型 backup 备份">
+          <p class="mini-tag">命令行</p>
+          <h3>导出、导入、算账</h3>
+          <div class="clitable">
+            <div class="cli-row">
+              <button class="copy copyline" type="button" data-copy="alma export"><span class="copy-label">alma export</span></button>
+              <p class="cli-desc">全量导出到一个文件</p>
+            </div>
+            <div class="cli-row">
+              <button class="copy copyline" type="button" data-copy="alma import &lt;file&gt;"><span class="copy-label">alma import &lt;file&gt;</span></button>
+              <p class="cli-desc">从那个文件导回来</p>
+            </div>
+            <div class="cli-row">
+              <button class="copy copyline" type="button" data-copy="alma usage --since 7d --by model"><span class="copy-label">alma usage --since 7d --by model</span></button>
+              <p class="cli-desc">最近 7 天，按模型看花了多少</p>
+            </div>
+            <div class="cli-row">
+              <button class="copy copyline" type="button" data-copy="alma usage --by day"><span class="copy-label">alma usage --by day</span></button>
+              <p class="cli-desc">按天看花了多少</p>
+            </div>
+          </div>
+        </li>
+
+        <li class="card feat-card reveal" data-keywords="删除 对话 恢复 recently deleted 30 天 回收站 找回">
+          <p class="mini-tag">手滑了</p>
+          <h3>删掉的对话还能捞回来</h3>
+          <p>删掉的对话会在「Recently Deleted」里留 30 天 —— 想起来的时候还来得及。</p>
+        </li>
+
+        <li class="card feat-card reveal" data-keywords="privacy 隐私 开关 general 隐私相关 设置">
+          <p class="mini-tag">设置 › General › Privacy</p>
+          <h3>隐私开关</h3>
+          <p>隐私相关的开关在 设置 › General 里的 Privacy —— 想收紧就盯这儿。</p>
+        </li>
+      </ul>
+    </section>
+
+    <!-- ===================== 07 · 补漏小抄 ===================== -->
+    <section class="sec filtgroup reveal" id="misc" aria-labelledby="h-misc">
+      <p class="kicker">07 / 补漏小抄</p>
+      <h2 class="sec-h" id="h-misc">剩下这几条，别忘了</h2>
+      <p class="lead">几个不好归类的快捷键，加上五个容易被忽略的设置分区。</p>
+
+      <div class="keygroups">
+        <div class="keygroup">
+          <h3>找东西 · 开窗口</h3>
+          <ul class="keylist">
+            <li class="keyrow" data-keywords="快捷键 Ctrl+F 全应用搜索 搜线程 搜索 find">
+              <p class="keycombo"><kbd>Ctrl + F</kbd></p>
+              <p class="keydesc">全应用搜索（搜线程）</p>
+            </li>
+            <li class="keyrow" data-keywords="快捷键 Ctrl+Shift+F 项目内搜索 项目 搜索">
+              <p class="keycombo"><kbd>Ctrl + Shift + F</kbd></p>
+              <p class="keydesc">项目内搜索</p>
+            </li>
+            <li class="keyrow" data-keywords="快捷键 Ctrl+Alt+Shift+N 新窗口 窗口 new window">
+              <p class="keycombo"><kbd>Ctrl + Alt + Shift + N</kbd></p>
+              <p class="keydesc">新开一个窗口</p>
+            </li>
+          </ul>
+        </div>
+        <div class="keygroup">
+          <h3>设置 · 会话 · 项目</h3>
+          <ul class="keylist">
+            <li class="keyrow" data-keywords="快捷键 Ctrl+, 设置 settings 首选项 comma">
+              <p class="keycombo"><kbd>Ctrl + ,</kbd></p>
+              <p class="keydesc">打开设置</p>
+            </li>
+            <li class="keyrow" data-keywords="快捷键 Ctrl+N 新会话 新建 聊天 new">
+              <p class="keycombo"><kbd>Ctrl + N</kbd></p>
+              <p class="keydesc">新会话</p>
+            </li>
+            <li class="keyrow" data-keywords="快捷键 Ctrl+Shift+X 选项目 切换项目 project">
+              <p class="keycombo"><kbd>Ctrl + Shift + X</kbd></p>
+              <p class="keydesc">选项目</p>
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <ul class="stack">
+        <li class="card feat-card reveal" data-keywords="appshots 截图 别的应用 屏幕 附到聊天 图片 看屏幕">
+          <p class="mini-tag">设置 › Appshots</p>
+          <h3>把别的应用截给它看</h3>
+          <p>截一张别的应用的图给 Alma 看，能直接附到聊天里 —— 不用你截完再找文件。</p>
+        </li>
+
+        <li class="card feat-card reveal" data-keywords="computer use 操作电脑 看屏幕 鼠标 键盘 macos 专属 windows 用不了">
+          <p class="mini-tag">设置 › Computer Use</p>
+          <h3>让它自己看电脑、动鼠标</h3>
+          <p>看屏幕、点鼠标、敲键盘。注意：目前是 macOS 专属，Windows 上用不了。</p>
+        </li>
+
+        <li class="card feat-card reveal" data-keywords="activity recorder 活动 屏幕记录 ocr 日志 report alma activity report 干了啥">
+          <p class="mini-tag">设置 › Activity Recorder</p>
+          <h3>屏幕活动记录</h3>
+          <p>把屏幕活动记下来。要日志的时候：</p>
+          <p><button class="copy copyline" type="button" data-copy="alma activity report"><span class="copy-label">alma activity report</span></button></p>
+        </li>
+
+        <li class="card feat-card reveal" data-keywords="agents 专家 名册 coder 子代理 后端 编队">
+          <p class="mini-tag">设置 › Agents</p>
+          <h3>专家名册，和 coder 的后端</h3>
+          <p>专家名册在这页；<code>coder</code> 子代理用哪个后端，也在这儿选。</p>
+        </li>
+
+        <li class="card feat-card reveal" data-keywords="prompts 提示词 自定义 斜杠 模板 快捷">
+          <p class="mini-tag">设置 › Prompts</p>
+          <h3>自定义 <code>/</code> 提示词</h3>
+          <p>自己写提示词存起来，输入框里打个 <code>/</code> 就能叫出来。</p>
+        </li>
+      </ul>
+
+      <p class="cli-outro">还想更深？<code>alma --help</code> 是全集；<code>~/.config/alma/api-spec.md</code> 是 HTTP API 文档。</p>
+    </section>
+
+    <footer class="foot">
+      <p class="foot-line">这一页是备忘录，不是教科书 —— 用到哪查到哪。</p>
+      <p class="foot-keys"><kbd>⌘K</kbd> / <kbd>Ctrl K</kbd> 筛内容 · <kbd>Esc</kbd> 清空 · <kbd>T</kbd> 换深浅色</p>
+      <p class="foot-links">
+        <a class="foot-top" href="index.html">← 回基础篇</a>
+        <a class="foot-top" href="advanced.html">← 回进阶篇</a>
+        <a class="foot-top" href="#intro">↑ 回到顶部</a>
+      </p>
+      <p class="foot-note">本页是纯静态文件，断网也能看。</p>
+    </footer>
+  </main>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* Alma 查阅篇 · 交互增强。内容全在 HTML 里，这里只做增强：主题 / 复制 / 过滤 / 滚动联动。 */
+(function () {
+  'use strict';
+
+  var doc = document;
+  var root = doc.documentElement;
+  var reduceMotion = false;
+  try { reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+
+  function slice(list) { return Array.prototype.slice.call(list); }
+
+  /* ---------- 1. theme（与基础篇 / 进阶篇共用同一个键） ---------- */
+  var THEME_KEY = 'alma-guide-theme';
+  var themeBtn = doc.getElementById('theme-btn');
+
+  function syncThemeBtn() {
+    if (!themeBtn) return;
+    var dark = root.getAttribute('data-theme') === 'dark';
+    themeBtn.setAttribute('aria-pressed', dark ? 'true' : 'false');
+    themeBtn.setAttribute('aria-label', dark ? '深色模式：开' : '深色模式：关');
+  }
+  function setTheme(next) {
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem(THEME_KEY, next); } catch (e) {}
+    syncThemeBtn();
+  }
+  syncThemeBtn();
+  if (themeBtn) {
+    themeBtn.addEventListener('click', function () {
+      setTheme(root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+    });
+  }
+
+  /* ---------- 2. platformKbd ---------- */
+  var kbdEl = doc.querySelector('.search-kbd');
+  var isMac = false;
+  try {
+    isMac = /Mac|iPhone|iPad|iPod/i.test((navigator.platform || '') + ' ' + (navigator.userAgent || ''));
+  } catch (e) {}
+  if (kbdEl) kbdEl.textContent = isMac ? '⌘K' : 'Ctrl K';
+
+  /* ---------- 3. copy ---------- */
+  var toastEl = doc.getElementById('toast');
+  var toastTimer = 0;
+
+  function showToast(msg) {
+    if (!toastEl) return;
+    toastEl.textContent = msg;
+    toastEl.classList.add('is-on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.remove('is-on'); }, 2000);
+  }
+  function truncate(text) {
+    return text.length > 24 ? text.slice(0, 24) + '…' : text;
+  }
+
+  function legacyCopy(text) {
+    var ta = null, ok = false;
+    try {
+      ta = doc.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.top = '-1000px';
+      ta.style.left = '-1000px';
+      ta.style.opacity = '0';
+      doc.body.appendChild(ta);
+      ta.select();
+      ta.setSelectionRange(0, ta.value.length);
+      ok = doc.execCommand('copy');
+    } catch (e) { ok = false; }
+    if (ta && ta.parentNode) ta.parentNode.removeChild(ta);
+    return ok;
+  }
+
+  /* navigator.clipboard 在 file:// 下可能不可用，也可能永远不 settle（没有授权时）
+     —— 所以兜底路径必走，并且要给它一个超时，不然点了没反应。 */
+  function copyText(text, done) {
+    var settled = false;
+    function finish(ok) {
+      if (settled) return;
+      settled = true;
+      done(ok);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      try {
+        var p = navigator.clipboard.writeText(text);
+        if (p && p.then) {
+          p.then(function () { finish(true); }, function () { finish(legacyCopy(text)); });
+          setTimeout(function () { if (!settled) finish(legacyCopy(text)); }, 300);
+          return;
+        }
+      } catch (e) {}
+    }
+    finish(legacyCopy(text));
+  }
+
+  var labelTimers = typeof WeakMap === 'function' ? new WeakMap() : null;
+
+  function flashCopied(el) {
+    var label = el.querySelector('.copy-label');
+    if (label && label.getAttribute('data-raw') === null) {
+      label.setAttribute('data-raw', label.textContent);
+    }
+    el.classList.add('is-copied');
+    if (label) label.textContent = '已复制';
+
+    var finish = function () {
+      el.classList.remove('is-copied');
+      if (label && label.getAttribute('data-raw') !== null) {
+        label.textContent = label.getAttribute('data-raw');
+        label.removeAttribute('data-raw');
+      }
+    };
+    var old = labelTimers ? labelTimers.get(el) : null;
+    if (old) clearTimeout(old);
+    var t = setTimeout(finish, 1200);
+    if (labelTimers) labelTimers.set(el, t); else el.__copyTimer = t;
+  }
+
+  doc.addEventListener('click', function (ev) {
+    var el = ev.target && ev.target.closest ? ev.target.closest('.copy') : null;
+    if (!el) return;
+    var text = el.getAttribute('data-copy') || el.getAttribute('data-phrase') || (el.textContent || '').trim();
+    if (!text) return;
+    copyText(text, function (ok) {
+      if (ok) {
+        flashCopied(el);
+        showToast('已复制：' + truncate(text));
+      } else {
+        showToast('复制没成功，手动选中复制一下');
+      }
+    });
+  });
+
+  /* ---------- 4. 过滤：所有带 data-keywords 的元素都是过滤单元 ---------- */
+  var topbar = doc.getElementById('topbar');
+  var qInput = doc.getElementById('q');
+  var qClear = doc.getElementById('q-clear');
+  var qCount = doc.getElementById('q-count');
+  var qToggle = doc.getElementById('q-toggle');
+  var emptyBox = doc.getElementById('search-empty');
+
+  var units = slice(doc.querySelectorAll('[data-keywords]')).map(function (el) {
+    return {
+      el: el,
+      kw: (el.getAttribute('data-keywords') || '').toLowerCase(),
+      wasHidden: false,
+      match: true
+    };
+  });
+
+  /* 外层容器（整个 section、一组设置）：组里一条都没命中就整组藏起来 */
+  var groups = slice(doc.querySelectorAll('.filtgroup'));
+
+  var debTimer = 0;
+
+  function tokens(s) {
+    return String(s || '').toLowerCase().split(/\s+/).filter(function (t) { return t.length > 0; });
+  }
+  function overlayOpen() { return !!topbar && topbar.classList.contains('is-search-open'); }
+
+  function syncClearBtn() {
+    if (!qClear) return;
+    var has = !!qInput && qInput.value.length > 0;
+    qClear.hidden = !(has || overlayOpen());
+  }
+
+  function visibleMatchIn(group) {
+    var list = group.querySelectorAll('[data-keywords]');
+    var n = 0, i;
+    for (i = 0; i < list.length; i++) {
+      var u = list[i];
+      if (u.hidden) continue;
+      /* 内层分组被藏起来了，里面这条也不算 */
+      var blocked = false;
+      var p = u.parentNode;
+      while (p && p !== group) {
+        if (p.classList && p.classList.contains('filtgroup') && p.hidden) { blocked = true; break; }
+        p = p.parentNode;
+      }
+      if (!blocked) n++;
+    }
+    return n;
+  }
+
+  function applyFilter() {
+    var words = tokens(qInput ? qInput.value : '');
+    var filtered = words.length > 0;
+    var total = 0;
+    var i, j;
+
+    /* 先算 —— 一次性读完状态，避免布局抖动 */
+    for (i = 0; i < units.length; i++) {
+      var u = units[i];
+      u.wasHidden = u.el.hidden;
+      var ok = true;
+      for (j = 0; ok && j < words.length; j++) {
+        if (u.kw.indexOf(words[j]) === -1) ok = false;
+      }
+      u.match = ok;
+      if (ok) total++;
+    }
+
+    /* 再画 */
+    for (i = 0; i < units.length; i++) {
+      var c = units[i];
+      c.el.hidden = filtered ? !c.match : false;
+      if (filtered && c.match && c.wasHidden) {
+        c.el.classList.remove('is-hit');
+        void c.el.offsetWidth;
+        c.el.classList.add('is-hit');
+      }
+    }
+
+    /* 内层组先算（文档顺序倒着走 = 从里到外） */
+    for (i = groups.length - 1; i >= 0; i--) {
+      groups[i].hidden = filtered && visibleMatchIn(groups[i]) === 0;
+    }
+
+    if (emptyBox) emptyBox.hidden = !(filtered && total === 0);
+    if (qCount) {
+      qCount.textContent = !filtered ? '' : (total === 0 ? '没找到，换个词试试' : ('找到 ' + total + ' 项'));
+    }
+    syncClearBtn();
+  }
+
+  function openSearchOverlay() {
+    if (!topbar) return;
+    topbar.classList.add('is-search-open');
+    syncClearBtn();
+  }
+  function closeSearchOverlay() {
+    if (!topbar || !overlayOpen()) return;
+    topbar.classList.remove('is-search-open');
+    syncClearBtn();
+  }
+
+  if (qInput) {
+    qInput.addEventListener('input', function () {
+      clearTimeout(debTimer);
+      debTimer = setTimeout(applyFilter, 80);
+    });
+    qInput.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape' || ev.key === 'Esc') {
+        ev.preventDefault();
+        if (qInput.value) {
+          qInput.value = '';
+          clearTimeout(debTimer);
+          applyFilter();
+        } else {
+          qInput.blur();
+          closeSearchOverlay();
+        }
+      } else if (ev.key === 'Enter') {
+        clearTimeout(debTimer);
+        applyFilter();
+      }
+    });
+  }
+  if (qClear) {
+    qClear.addEventListener('click', function () {
+      if (qInput && qInput.value) {
+        qInput.value = '';
+        clearTimeout(debTimer);
+        applyFilter();
+        qInput.focus();
+      } else {
+        closeSearchOverlay();
+      }
+    });
+  }
+  if (qToggle) {
+    qToggle.addEventListener('click', function () {
+      openSearchOverlay();
+      if (qInput) qInput.focus();
+    });
+  }
+
+  /* 全站快捷键：⌘K / Ctrl+K 搜、Esc 收起、T 换深浅色（别抢 "/"，Alma 里那是斜杠命令） */
+  doc.addEventListener('keydown', function (ev) {
+    var k = ev.key;
+    if ((ev.metaKey || ev.ctrlKey) && !ev.altKey && (k === 'k' || k === 'K')) {
+      ev.preventDefault();
+      openSearchOverlay();
+      if (qInput) {
+        try { qInput.focus(); qInput.select(); } catch (e) { qInput.focus(); }
+      }
+      return;
+    }
+    if (k === 'Escape' || k === 'Esc') {
+      closeSearchOverlay();
+      return;
+    }
+    if ((k === 't' || k === 'T') && !ev.metaKey && !ev.ctrlKey && !ev.altKey) {
+      var t = ev.target;
+      var tag = t && t.tagName ? String(t.tagName).toLowerCase() : '';
+      if (tag === 'input' || tag === 'textarea' || tag === 'select' || (t && t.isContentEditable)) return;
+      ev.preventDefault();
+      setTheme(root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+    }
+  });
+
+  /* 空状态里的建议词 chip */
+  slice(doc.querySelectorAll('#search-empty [data-suggest]')).forEach(function (b) {
+    b.addEventListener('click', function () {
+      if (!qInput) return;
+      qInput.value = b.getAttribute('data-suggest') || '';
+      openSearchOverlay();
+      clearTimeout(debTimer);
+      applyFilter();
+      try { qInput.focus(); } catch (e) {}
+    });
+  });
+
+  applyFilter();
+
+  /* ---------- 5. scrollspy ---------- */
+  var secEls = slice(doc.querySelectorAll('main.doc > .sec'));
+  var order = secEls.map(function (s) { return s.id; });
+  var tocLinks = {}, chipLinks = {};
+  slice(doc.querySelectorAll('.toc a[href^="#"]')).forEach(function (a) {
+    tocLinks[a.getAttribute('href').slice(1)] = a;
+  });
+  slice(doc.querySelectorAll('.chips-nav a[href^="#"]')).forEach(function (a) {
+    chipLinks[a.getAttribute('href').slice(1)] = a;
+  });
+  var chipsNav = doc.querySelector('.chips-nav');
+  var currentSec = '';
+
+  function centerChip(chip) {
+    if (!chip || !chipsNav || !chipsNav.offsetParent) return;
+    var cl = chip.offsetLeft;
+    var cr = cl + chip.offsetWidth;
+    var sl = chipsNav.scrollLeft;
+    var sr = sl + chipsNav.clientWidth;
+    if (cl < sl || cr > sr) {
+      var target = Math.max(0, cl - (chipsNav.clientWidth - chip.offsetWidth) / 2);
+      try { chipsNav.scrollTo({ left: target, behavior: reduceMotion ? 'auto' : 'smooth' }); }
+      catch (e) { chipsNav.scrollLeft = target; }
+    }
+  }
+
+  function setActive(id) {
+    if (!id || id === currentSec) return;
+    currentSec = id;
+    order.forEach(function (secId) {
+      var on = secId === id;
+      [tocLinks[secId], chipLinks[secId]].forEach(function (a) {
+        if (!a) return;
+        a.classList.toggle('is-active', on);
+        if (on) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
+      });
+    });
+    centerChip(chipLinks[id]);
+  }
+
+  if ('IntersectionObserver' in window) {
+    var seen = [];
+    var spy = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        var i = seen.indexOf(en.target.id);
+        if (en.isIntersecting) { if (i === -1) seen.push(en.target.id); }
+        else if (i !== -1) { seen.splice(i, 1); }
+      });
+      for (var k = order.length - 1; k >= 0; k--) {
+        if (seen.indexOf(order[k]) !== -1) { setActive(order[k]); break; }
+      }
+    }, { rootMargin: '-84px 0px -70% 0px', threshold: 0 });
+    secEls.forEach(function (s) { spy.observe(s); });
+  }
+
+  /* 目录 / 章节 chip 点击：平滑滚动 + 不污染历史 */
+  slice(doc.querySelectorAll('a[href^="#"]:not(.skip)')).forEach(function (a) {
+    a.addEventListener('click', function (ev) {
+      var href = a.getAttribute('href') || '';
+      if (href.length < 2) return;
+      var target = doc.getElementById(href.slice(1));
+      if (!target) return;
+      ev.preventDefault();
+      try {
+        target.scrollIntoView({ block: 'start', behavior: reduceMotion ? 'auto' : 'smooth' });
+      } catch (e) {
+        try { target.scrollIntoView(true); } catch (e2) {}
+      }
+      try { history.replaceState(null, '', href); } catch (e) {}
+    });
+  });
+
+  /* ---------- 6. reveal ---------- */
+  var revealEls = slice(doc.querySelectorAll('.reveal'));
+  function revealOne(el) {
+    el.classList.add('in');
+    /* 动画跑完（或压根没跑）之后把动画摘掉，保证内容一定看得见 */
+    setTimeout(function () { el.classList.add('is-done'); }, 600);
+  }
+  if (reduceMotion || !('IntersectionObserver' in window)) {
+    revealEls.forEach(revealOne);
+  } else {
+    var rv = new IntersectionObserver(function (entries, obs) {
+      entries.forEach(function (en) {
+        if (!en.isIntersecting) return;
+        revealOne(en.target);
+        obs.unobserve(en.target);
+      });
+    }, { rootMargin: '0px 0px -40px 0px', threshold: 0 });
+    revealEls.forEach(function (el) { rv.observe(el); });
+  }
+
+  /* ---------- 7. misc ---------- */
+  if (topbar) {
+    var scrolled = false;
+    window.addEventListener('scroll', function () {
+      var y = window.pageYOffset || doc.documentElement.scrollTop || 0;
+      var on = y > 8;
+      if (on !== scrolled) { scrolled = on; topbar.classList.toggle('is-scrolled', on); }
+    }, { passive: true });
+  }
+
+  /* 首屏绘制完再把过渡打开，避免深色/浅色"溶"一遍 */
+  var dropNoTransition = function () { root.classList.remove('no-transition'); };
+  try { requestAnimationFrame(dropNoTransition); } catch (e) { dropNoTransition(); }
+})();
+</script>
+</body>
+</html>
